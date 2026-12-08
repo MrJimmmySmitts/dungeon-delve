@@ -1,0 +1,18 @@
+# The Android app (flet build apk), built by tools/build_android.py, which copies the
+# game and its libraries into src/ first.
+[project]
+name = "dungeondelve"
+version = "0.1.0"
+description = "Dungeon Delve: take a party down a dungeon, floor by floor, on a pinball table."
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = ["flet==1.1.4"]
+
+[tool.flet]
+org = "com.alloworld"
+product = "Dungeon Delve"
+company = "AlloWorld Inc"
+copyright = "Copyright (C) 2026 AlloWorld Inc"
+
+[tool.flet.app]
+path = "src"
