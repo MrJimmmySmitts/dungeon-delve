@@ -2,7 +2,7 @@
 # game and its libraries into src/ first.
 [project]
 name = "dungeondelve"
-version = "0.2.0"
+version = "0.2.1"
 description = "Dungeon Delve: take a party down a dungeon, floor by floor, on a pinball table."
 requires-python = ">=3.12"
 license = "LicenseRef-Proprietary"
