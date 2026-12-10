@@ -3,6 +3,8 @@
 Dungeon Delve grew out of Number Go Up's Pinball (phase 5e of its Town Square plan):
 the same table, now a dungeon the party goes down floor by floor. Decided 2026-12-08.
 
+How it began, inside Number Go Up, is in [origins.md](origins.md).
+
 ## The table
 
 The table is the old one, unchanged in its physics (`table.py`): a plunger lane down
