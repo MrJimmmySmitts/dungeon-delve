@@ -41,7 +41,7 @@ def moving(sketch: Sketch, game: Table) -> None:
     colours = sketch.colours
     face = LANE_FLOOR + game.pull * PULL_DEPTH
     sketch.box(LANE_X, face, WIDTH - LANE_X, HEIGHT - face, fill=colours.track, line=colours.muted)
-    flipper_colour = colours.faint if game.tilted else colours.primary
+    flipper_colour = colours.faint if game.on_tilt else colours.primary
     for bar in game.flippers:
         _flipper(sketch, bar, flipper_colour)
     if not game.over:
@@ -54,7 +54,7 @@ def warning(sketch: Sketch, game: Table) -> bool:
     """Draw TILT or a warning, if there's one; return whether there was."""
     colours = sketch.colours
     size = sketch.points(1.1)
-    if game.tilted:
+    if game.on_tilt:
         sketch.text(MIDDLE, NOTE_Y, "TILT", colour=colours.red, points=size * 1.6, bold=True)
         return True
     if game.warned:

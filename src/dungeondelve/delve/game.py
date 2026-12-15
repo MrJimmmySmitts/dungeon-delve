@@ -84,7 +84,7 @@ class Delve(Table):
         if tag.startswith("bumper"):
             index = int(tag.removeprefix("bumper"))
             self.bump(index, normal)
-            if not self.tilted:
+            if not self.on_tilt:
                 self.quest.struck(index)
             self._add(MONSTER_POINTS)
             self._shot(combos.monster(index))
@@ -113,7 +113,7 @@ class Delve(Table):
 
     def drained(self) -> bool:
         """Give the ball back while the saver lasts (not after a tilt), once a ball."""
-        if self.saving and not self.tilted:
+        if self.saving and not self.on_tilt:
             self.saver_until = 0
             self.say("Saved!")
             return True
@@ -142,7 +142,7 @@ class Delve(Table):
             if len(self.runes) == len(TARGET_TOPS):
                 self.runes = set()
                 self._add(WARD_POINTS)
-                if not self.tilted:
+                if not self.on_tilt:
                     self.quest.banked()
         self._shot(combos.rune(index))
 
@@ -162,7 +162,7 @@ class Delve(Table):
         self.say(f"{combo}! Floor {self.floor}" if combo else f"Floor {self.floor}")
 
     def _shot(self, shot: str) -> None:
-        if self.tilted:
+        if self.on_tilt:
             return
         combo = self.chain.shot(shot, self.ticks)
         if combo:
@@ -177,5 +177,5 @@ class Delve(Table):
             self.say(f"{self.note} · The stairs open" if said_now else "The stairs open")
 
     def _add(self, points: int) -> None:
-        if not self.tilted:
+        if not self.on_tilt:
             self.score += points * self.floor

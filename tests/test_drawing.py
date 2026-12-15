@@ -101,7 +101,7 @@ class DelveDrawingTests(unittest.TestCase):
         game.danger = 2.0
         self.assertIn("Careful!", drawn(game).words())
         self.assertNotIn("Smite", drawn(game).words())
-        game.tilted = True
+        game.on_tilt = True
         self.assertIn("TILT", drawn(game).words())
 
 
@@ -114,7 +114,7 @@ class ClassicDrawingTests(unittest.TestCase):
         self.assertIn("3×", sketch.words())
         self.assertIn(DARK.amber, sketch.fills(), "a lit target")
         self.assertEqual(len([a for a in sketch.named("box") if a[0] == 0.0]), len(TARGET_TOPS))
-        game.tilted = True
+        game.on_tilt = True
         self.assertIn("TILT", drawn(game).words())
 
     def test_spare_balls_and_none_once_over(self) -> None:

@@ -56,5 +56,5 @@ class Pinball(Table):
             self.lit = set()
 
     def _add(self, points: int) -> None:
-        if not self.tilted:
+        if not self.on_tilt:
             self.score += points * self.multiplier

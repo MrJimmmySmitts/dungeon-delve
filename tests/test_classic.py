@@ -182,7 +182,7 @@ class TableTests(unittest.TestCase):
         place(game, Vec(9, 18), Vec(0, 5))
         for _ in range(3):
             tap(game, Control.UP)
-        self.assertTrue(game.tilted)
+        self.assertTrue(game.on_tilt)
         game.press(Control.LEFT)
         self.assertFalse(game.left.held, "dead flippers")
         game.release(Control.LEFT)

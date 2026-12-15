@@ -271,7 +271,7 @@ class DelveTests(unittest.TestCase):
         for _ in range(3):
             game.press(Control.UP)
             game.release(Control.UP)
-        self.assertTrue(game.tilted)
+        self.assertTrue(game.on_tilt)
         strike(game, 0)
         light(game, 0)
         self.assertEqual((game.score, sum(game.quest.strikes)), (0, 0))

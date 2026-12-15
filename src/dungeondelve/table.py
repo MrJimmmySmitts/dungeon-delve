@@ -168,7 +168,7 @@ class Table(ArcadeGame):
         self.serving = True
         self.pull = 0.0  # how far the plunger is drawn back, 0 to 1
         self.danger = 0.0  # recent nudges, cooling
-        self.tilted = False
+        self.on_tilt = False
         self.bumped: dict[int, int] = {}  # bumper: the tick it was last hit
 
     @property
@@ -179,7 +179,7 @@ class Table(ArcadeGame):
     @property
     def warned(self) -> bool:
         """Return whether one more nudge soon would tilt the table."""
-        return not self.tilted and self.danger >= WARN_AT - 1e-9
+        return not self.on_tilt and self.danger >= WARN_AT - 1e-9
 
     def lit_bumper(self, index: int) -> bool:
         """Return whether bumper ``index`` was hit a moment ago."""
@@ -209,9 +209,9 @@ class Table(ArcadeGame):
     def pressed(self, control: Control) -> None:
         """Flip, pull the plunger, or nudge."""
         self.start()
-        if control is Control.LEFT and not self.tilted:
+        if control is Control.LEFT and not self.on_tilt:
             self.left.held = True
-        elif control is Control.RIGHT and not self.tilted:
+        elif control is Control.RIGHT and not self.on_tilt:
             self.right.held = True
         elif control is Control.UP:
             self.nudge()
@@ -241,13 +241,13 @@ class Table(ArcadeGame):
 
     def nudge(self) -> None:
         """Jolt the ball (if it's in play); too many nudges at once tilt the table."""
-        if self.serving or self.tilted or self.over:
+        if self.serving or self.on_tilt or self.over:
             return
         sideways = self.random.uniform(-NUDGE_SIDEWAYS, NUDGE_SIDEWAYS)
         self.ball.velocity += Vec(sideways, -NUDGE_UP) * STEP
         self.danger += 1
         if self.danger >= TILT_AT - 1e-9:
-            self.tilted = True
+            self.on_tilt = True
             self.left.held = self.right.held = False
 
     # ----- the rules -----
@@ -287,7 +287,7 @@ class Table(ArcadeGame):
 
     def kick(self, normal: Vec, speed: float) -> None:
         """Send the ball off along ``normal`` at least as fast as ``speed`` (a tilt kills it)."""
-        if self.tilted:
+        if self.on_tilt:
             return
         out = self.ball.velocity.dot(normal)
         least = speed * STEP
@@ -331,7 +331,7 @@ class Table(ArcadeGame):
 
     def _drain(self) -> None:
         kept = self.drained()  # (before the tilt is forgiven: a mode may ask)
-        self.tilted = False
+        self.on_tilt = False
         self.danger = 0.0
         self.ball.velocity = Vec()
         if not kept:
