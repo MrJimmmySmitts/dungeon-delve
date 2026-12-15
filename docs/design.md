@@ -82,3 +82,10 @@ It has its own best score, and in Number Go Up it keeps Pinball's old best.
 - Plain shapes, no art.
 - Tuning by playing: a simple bot goes down 2 to 5 floors a game. Charge fires often,
   since the spiked walls feed the monsters; its window or bonus may want changing.
+
+## Records
+
+Each mode keeps its top 10 scores, each with the day it was played. A win always pops
+them up (arcadeshell's records), the new game marked and the other mode's a pick away;
+any other game does if it places, so the first ten games of a mode always do, then only
+the ones that make the top 10.

@@ -15,6 +15,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from recordkit.book import RecordBook
+from recordkit.entry import Entry
+from recordkit.ranking import Ranking
 from savekit import check, jsonfile, place
 from savekit.check import DamagedError
 
@@ -34,7 +37,7 @@ class Save:
 
     xp: int = 0
     mode: str = DELVE  # the mode last picked
-    best: dict[str, int] = field(default_factory=dict)
+    records: RecordBook = field(default_factory=RecordBook)  # a top 10 of scores by mode
     played: dict[str, int] = field(default_factory=dict)
     deepest: int = 0  # the deepest floor ever reached
     floors: int = 0  # floors gone down in all
@@ -45,7 +48,7 @@ class Save:
             "version": VERSION,
             "xp": self.xp,
             "mode": self.mode,
-            "best": dict(self.best),
+            "records": self.records.to_dict(),
             "played": dict(self.played),
             "deepest": self.deepest,
             "floors": self.floors,
@@ -65,7 +68,7 @@ class Save:
         return cls(
             xp=check.whole(data.get("xp", 0), "xp", MOST_NUMBER),
             mode=check.choice(data.get("mode", DELVE), "mode", MODE_KEYS),
-            best=_by_mode(data, "best"),
+            records=_records(data),
             played=_by_mode(data, "played"),
             deepest=check.whole(data.get("deepest", 0), "deepest", MOST_NUMBER),
             floors=check.whole(data.get("floors", 0), "floors", MOST_NUMBER),
@@ -77,6 +80,29 @@ def _by_mode(data: Mapping[str, Any], name: str) -> dict[str, int]:
     for key in counts:
         check.choice(key, "mode", MODE_KEYS)
     return counts
+
+
+RANKING = Ranking.HIGHEST
+"""How the records rank: by score, any game that scored."""
+
+
+def best(save: Save, mode: str) -> int:
+    """Return the best score in ``mode`` (0 before the first game that scored)."""
+    top = save.records.board(mode, RANKING).best
+    return 0 if top is None else top.score
+
+
+def _records(data: Mapping[str, Any]) -> RecordBook:
+    """Return the records ``data`` holds, or the best scores an older save kept instead."""
+    if "records" in data:
+        book = RecordBook.from_dict(data["records"])
+        for key in book.boards:
+            check.choice(key, "mode", MODE_KEYS)
+        return book
+    book = RecordBook()
+    for mode, score in _by_mode(data, "best").items():
+        book.note(mode, Entry(score, 0.0), RANKING)
+    return book
 
 
 def read(path: Path) -> Save:

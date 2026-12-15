@@ -6,6 +6,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from arcadeshell.records import record_text
+from records_help import bests, book, top
+
 from dungeondelve.classic import Pinball
 from dungeondelve.delve.aid import FOURTH_BALL_AT
 from dungeondelve.delve.game import Delve
@@ -68,18 +71,18 @@ class LedgerTests(unittest.TestCase):
         done = note(save, delved(1200, floor=5))
         self.assertTrue(done.new_best, "a first delve")
         self.assertEqual((done.xp, save.xp, save.floors), (4, 4, 4))
-        self.assertEqual((save.best, save.played), ({DELVE: 1200}, {DELVE: 1}))
+        self.assertEqual((bests(save), save.played), ({DELVE: 1200}, {DELVE: 1}))
         self.assertEqual(save.deepest, 5)
         shallower = note(save, delved(300, floor=2))
         self.assertFalse(shallower.new_best)
         self.assertEqual(shallower.best_before, 1200)
-        self.assertEqual((save.best[DELVE], save.deepest), (1200, 5), "the best are kept")
+        self.assertEqual((bests(save)[DELVE], save.deepest), (1200, 5), "the best are kept")
 
     def test_a_classic_game_has_its_own_best_and_teaches_nothing(self) -> None:
         save = Save()
         done = note(save, classic(2500))
         self.assertEqual((done.mode, done.floor, done.xp, save.xp), (CLASSIC, 0, 0, 0))
-        self.assertEqual(save.best, {CLASSIC: 2500})
+        self.assertEqual(bests(save), {CLASSIC: 2500})
 
 
 class WordsTests(unittest.TestCase):
@@ -97,7 +100,9 @@ class WordsTests(unittest.TestCase):
     def test_the_delver_and_the_records(self) -> None:
         self.assertEqual(delver_text(Progress(STEP + 1)), f"Delver 2 · 1/{2 * STEP} XP")
         self.assertIn("as seasoned", delver_text(Progress(xp_for(TOP))))
-        save = Save(best={DELVE: 1500}, played={DELVE: 4, CLASSIC: 1}, deepest=7, floors=12)
+        save = Save(
+            records=book({DELVE: 1500}), played={DELVE: 4, CLASSIC: 1}, deepest=7, floors=12
+        )
         self.assertEqual(
             record_lines(save),
             (
@@ -126,7 +131,7 @@ class KeeperTests(unittest.TestCase):
         self.assertEqual(self.keeper.player(SPEC), Delver(1))
         self.assertEqual(self.keeper.variant(SPEC), DELVE)
         records = self.keeper.records(SPEC, DELVE)
-        self.assertEqual(records.text(timed=False, score=0), "0")
+        self.assertEqual(record_text(records, 0), "0")
         self.assertIs(self.keeper.colours, DARK)
         self.assertIsNone(self.keeper.prize_earned(SPEC), "no prizes on its own")
 
@@ -142,9 +147,9 @@ class KeeperTests(unittest.TestCase):
         self.assertIn("your best yet!", said)
         self.assertIn("level 2", said)
         self.assertEqual(self.changes, 1)
-        self.assertEqual(read(self.path).best, {DELVE: 600})
+        self.assertEqual(bests(read(self.path)), {DELVE: 600})
         self.assertEqual(self.keeper.player(SPEC).level, 2)
-        self.assertEqual(self.keeper.records(SPEC, DELVE).best, 600)
+        self.assertEqual(top(self.keeper.records(SPEC, DELVE)), 600)
         self.keeper.say("hello")
         self.assertEqual(self.told, ["hello"])
 

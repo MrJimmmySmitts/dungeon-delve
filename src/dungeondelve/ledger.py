@@ -7,12 +7,15 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
+
+from recordkit.entry import Entry, utc_now
 
 from dungeondelve.classic import Pinball
 from dungeondelve.delve.game import Delve
 from dungeondelve.modes import CLASSIC, DELVE
 from dungeondelve.progress import level_for, xp_earned
-from dungeondelve.save import Save
+from dungeondelve.save import RANKING, Save, best
 
 
 @dataclass(frozen=True)
@@ -38,15 +41,16 @@ class Finished:
         return self.level_after > self.level_before
 
 
-def note(save: Save, game: Pinball | Delve) -> Finished:
+def note(save: Save, game: Pinball | Delve, at: datetime | None = None) -> Finished:
     """Note ``game`` in ``save``: its score, how deep it got and its experience."""
     mode, floor = (DELVE, game.floor) if isinstance(game, Delve) else (CLASSIC, 0)
-    before = save.best.get(mode, 0)
+    before = best(save, mode)
     level_before = level_for(save.xp)
     xp = xp_earned(game)
     save.xp += xp
     save.played[mode] = save.played.get(mode, 0) + 1
-    save.best[mode] = max(before, game.score)
+    entry = Entry(game.score, game.seconds, won=game.won, at=at or utc_now())
+    save.records.note(mode, entry, RANKING)
     save.deepest = max(save.deepest, floor)
     save.floors += xp
     return Finished(mode, game.score, before, floor, xp, level_before, level_for(save.xp))

@@ -13,6 +13,8 @@ try:
 except ImportError:  # the phone's screen is optional on the desktop
     ft = None  # type: ignore[assignment]
 
+from records_help import bests, book
+
 from dungeondelve.delve.game import Delve
 from dungeondelve.modes import DELVE
 from dungeondelve.palette import DARK, LIGHT
@@ -34,7 +36,7 @@ class PhoneTests(unittest.TestCase):
         self._dir = tempfile.TemporaryDirectory()
         self.addCleanup(self._dir.cleanup)
         self.path = Path(self._dir.name) / NAME
-        store(self.path, Save(xp=3, best={DELVE: 90}))
+        store(self.path, Save(xp=3, records=book({DELVE: 90})))
         self.page = stand_in()
         self.screen = build(self.page, self.path, seed=1)
         self.screen.play.width, self.screen.play.height = 360.0, 560.0
@@ -65,9 +67,10 @@ class PhoneTests(unittest.TestCase):
         game.score = 120
         game.end()
         self.screen.frame(1 / 60)
-        self.assertEqual(read(self.path).best, {DELVE: 120})
-        snack = self.page.show_dialog.call_args.args[0]
-        self.assertIsInstance(snack, ft.SnackBar)
+        self.assertEqual(bests(read(self.path)), {DELVE: 120})
+        shown = [call.args[0] for call in self.page.show_dialog.call_args_list]
+        self.assertTrue(any(isinstance(said, ft.SnackBar) for said in shown), "said")
+        self.assertIsInstance(shown[-1], ft.AlertDialog, "then the records pop up: it placed")
 
     def test_it_pauses_in_the_background_and_carries_on_after(self) -> None:
         lifecycle = self.page.on_app_lifecycle_state_change

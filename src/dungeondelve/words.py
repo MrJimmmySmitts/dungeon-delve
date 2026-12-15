@@ -5,7 +5,7 @@ from __future__ import annotations
 from dungeondelve.ledger import Finished
 from dungeondelve.modes import CLASSIC, DELVE
 from dungeondelve.progress import Progress
-from dungeondelve.save import Save
+from dungeondelve.save import Save, best
 
 
 def finished_text(done: Finished) -> str:
@@ -38,8 +38,8 @@ def record_lines(save: Save) -> tuple[str, ...]:
     delves = save.played.get(DELVE, 0)
     classic = save.played.get(CLASSIC, 0)
     return (
-        f"Delve: best {save.best.get(DELVE, 0):,}, {delves:,} delves",
-        f"Classic: best {save.best.get(CLASSIC, 0):,}, {classic:,} games",
+        f"Delve: best {best(save, DELVE):,}, {delves:,} delves",
+        f"Classic: best {best(save, CLASSIC):,}, {classic:,} games",
         f"Deepest floor reached: {save.deepest:,}",
         f"Floors gone down: {save.floors:,}",
     )
