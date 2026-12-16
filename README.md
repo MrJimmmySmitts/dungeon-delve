@@ -60,7 +60,9 @@ The tasks are in `Taskfile.yml` ([taskfile.dev](https://taskfile.dev)): `task --
 | `phone/` | The Flet app: `app` |
 
 The libraries are from [alloworld-kits](https://github.com/MrJimmmySmitts/alloworld-kits),
-pinned by tag in `requirements/libs.txt` and `pyproject.toml`: `arcadekit` (the game
+asked for by version range in `pyproject.toml` (any release in it will do, so an app
+takes a kits fix without waiting for this game) and pinned by tag in
+`requirements/libs.txt`, the one tested here: `arcadekit` (the game
 core), `sketchkit` (drawing), `arcadeshell` (the game's screens on the desktop and
 the phone, and the records popped up after a game that wins or places), `savekit` (the
 save: where it's kept, written whole, checked when read) and `recordkit` (the records: a
