@@ -17,5 +17,7 @@ mobile/src/sketchkit/
 mobile/src/arcadeshell/
 mobile/src/savekit/
 mobile/src/recordkit/
+mobile/src/menukit/
+mobile/src/settingskit/
 # A save made while trying the game (task preview).
 .preview/

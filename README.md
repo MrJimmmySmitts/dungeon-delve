@@ -56,15 +56,17 @@ The tasks are in `Taskfile.yml` ([taskfile.dev](https://taskfile.dev)): `task --
 | `save`, `ledger` | The save file (checked as it's read), and noting a finished game in it |
 | `words` | What's said: a finished game, the delver's level, the records |
 | `spec`, `keeper` | The game as arcadeshell's screens show it, and the host they're given over the save |
+| `embed` | All another app (Number Go Up) takes, in one place: the game without the standalone save, keeper or apps (`tests/test_embed.py` checks it loads no toolkit) |
 | `desktop/` | The Qt window: `style`, `window`, `main` |
 | `phone/` | The Flet app: `app` |
 
 The libraries are from [alloworld-kits](https://github.com/MrJimmmySmitts/alloworld-kits),
 asked for by version range in `pyproject.toml` (any release in it will do, so an app
 takes a kits fix without waiting for this game) and pinned by tag in
-`requirements/libs.txt`, the one tested here: `arcadekit` (the game
+`requirements/libs.txt`, the one tested here (v0.29.0): `arcadekit` (the game
 core), `sketchkit` (drawing), `arcadeshell` (the game's screens on the desktop and
-the phone, and the records popped up after a game that wins or places), `savekit` (the
+the phone, and the records popped up after a game that wins or places; it brings
+`menukit` and `settingskit`, pinned beside it), `savekit` (the
 save: where it's kept, written whole, checked when read) and `recordkit` (the records: a
 top 10 of scores in each mode).
 
