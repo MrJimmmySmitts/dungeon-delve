@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dungeondelve"
-version = "0.3.4"
+version = "0.3.5"
 description = "Dungeon Delve: take a party down a dungeon, floor by floor, on a pinball table, on the desktop and Android."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -15,9 +15,9 @@ dependencies = [
     # for this game to take a fix (requirements/libs.txt pins the tag it's tested on).
     "arcadekit>=0.4.10,<0.5",
     "sketchkit>=0.4.8,<0.5",
-    "settingskit>=0.1.0,<0.2",  # arcadeshell's, through menukit
-    "menukit>=0.4.1,<0.5",  # arcadeshell's (its menus)
-    "arcadeshell>=0.8.3,<0.9",
+    "settingskit>=0.2.0,<0.3",  # arcadeshell's, through menukit
+    "menukit>=0.5.0,<0.6",  # arcadeshell's (its menus)
+    "arcadeshell>=0.9.0,<0.10",
     "savekit>=0.1.1,<0.2",
     "recordkit>=0.1.0,<0.2",
 ]
