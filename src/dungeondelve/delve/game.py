@@ -152,14 +152,14 @@ class Delve(Table):
         self.saver_until = 0
         self._add(FLOOR_POINTS)
         combo = self.chain.shot(combos.STAIRS, self.ticks)
-        if combo == combos.DESCENT:
-            self._add(2 * FLOOR_POINTS)
+        if combo:
+            self._add(combo.bonus)
         self.floor += 1
         self.descended += 1
         self.quest = quests.pick(self.seed, self.floor, aid.ease(self.level))
         self.runes = set()
         self.told = False
-        self.say(f"{combo}! Floor {self.floor}" if combo else f"Floor {self.floor}")
+        self.say(f"{combo.name}! Floor {self.floor}" if combo else f"Floor {self.floor}")
 
     def _shot(self, shot: str) -> None:
         if self.on_tilt:
@@ -167,8 +167,8 @@ class Delve(Table):
         combo = self.chain.shot(shot, self.ticks)
         if combo:
             self.quest.made(combo)
-            self._add(combos.BONUS[combo])
-            self.say(combo)
+            self._add(combo.bonus)
+            self.say(combo.name)
 
     def _opened(self) -> None:
         if self.open and not self.told:

@@ -11,7 +11,7 @@ from arcadekit.vector import Vec
 from dungeondelve.classic import Pinball
 from dungeondelve.delve import stairs
 from dungeondelve.delve.game import Delve
-from dungeondelve.delve.quests import Kind, Quest
+from dungeondelve.delve.quests import Slay
 from dungeondelve.drawing.game import draw_game
 from dungeondelve.drawing.table import waiting
 from dungeondelve.modes import MODES, make
@@ -76,7 +76,7 @@ class DelveDrawingTests(unittest.TestCase):
         game = Delve(1)
         door = drawn(game)
         self.assertIn(LIGHT.raised, door.fills())
-        game.quest = Quest(Kind.SLAY, 1)
+        game.quest = Slay(1)
         game.quest.struck(0)
         hole = drawn(game)
         self.assertNotIn(LIGHT.raised, hole.fills(), "no door")

@@ -25,7 +25,8 @@ it is caught, held a second while the party goes down, and kicked back out below
 
 ## Floors and quests
 
-Each floor draws one quest, the same for the same seed and floor (`delve/quests.py`):
+Each floor draws one quest, the same for the same seed and floor (`delve/quests.py`). Each kind
+is one of AlloEngine's Rules, told of every strike, rune bank and combo, and counting its own:
 
 | Quest | Asks | Deeper |
 | --- | --- | --- |
@@ -47,15 +48,16 @@ Each floor draws one quest, the same for the same seed and floor (`delve/quests.
 Each shot within 3 seconds of the last keeps the chain going; a spiked wall keeps it
 going too but is skipped over by the combos, so it never breaks one. When the shots end
 in a combo, its name shows on the table a moment and the chain starts afresh
-(`delve/combos.py`). Each bonus is times the floor.
+(`delve/combos.py`). Each combo is a Rule too, asked at every shot whether it's been made; the
+first in the table to say yes is the one. Each bonus is times the floor.
 
 | Combo | Shots | Bonus |
 | --- | --- | --- |
 | Warding | The three runes, one after another | 5,000 |
 | Ambush | Three different monsters | 3,000 |
 | Smite | The same monster three times | 1,500 |
+| Descent | A rune, then down the open stairs | 2,000, on top of going down |
 | Charge | A spiked wall, then a monster within 1 second | 1,000 |
-| Descent | A rune, then down the open stairs | twice the floor's bonus |
 
 ## Levels: help, not power
 
