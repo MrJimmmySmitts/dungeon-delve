@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import random
 import sys
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from functools import partial
 from pathlib import Path
 from typing import cast
@@ -170,16 +170,17 @@ def aimed(seed: int, level: int) -> Iterator[str | Look]:
 def combo(wanted: Sequence[str], apart: float) -> Iterator[str | Look]:
     """Make one run of shots, the stairs open, twice over, then see what's left of it."""
     game = Delve(2)
-    game.quest = quests.Quest(quests.Kind.SLAY, 1)
+    game.quest = quests.Slay(1)
     game.quest.struck(0)
     yield from shots(game, [*wanted, *wanted], apart)
     yield from onward(game, 3 * STEPS_A_SECOND)
 
 
-def quest(kind: quests.Kind, need: int, asked: str) -> Iterator[str | Look]:
+def quest(asks: Callable[[], quests.Quest]) -> Iterator[str | Look]:
     """Work at one kind of quest till it's done, then go down the stairs."""
-    game, hand = Delve(5, level=3), random.Random(need)
-    game.quest = quests.Quest(kind, need, combo=asked)
+    game = Delve(5, level=3)
+    game.quest = asks()
+    hand = random.Random(game.quest.need)
     while not game.open and game.ticks < 40 * STEPS_A_SECOND and not game.over:
         yield from shots(game, [hand.choice((*MONSTERS, *RUNES, "wall"))], 0.35)
     yield from shots(game, ["stairs"], 2.0)
@@ -199,10 +200,10 @@ def tilted(game: Pinball | Delve, nudges: int) -> Iterator[str | Look]:
     yield from onward(game, 10 * STEPS_A_SECOND)
 
 
-def unmoved(kind: quests.Kind, asked: str) -> Iterator[str | Look]:
+def unmoved(asks: Callable[[], quests.Quest]) -> Iterator[str | Look]:
     """Do what a quest asks on a tilted table, where none of it counts."""
     game = Delve(6)
-    game.quest = quests.Quest(kind, 1, combo=asked)
+    game.quest = asks()
     game.start()
     game.on_tilt = True
     yield from shots(game, [*MONSTERS, *RUNES, "wall", "monster0"], 0.3)
@@ -228,6 +229,8 @@ COMBOS = {
     "a rune between": ("monster0", "rune1", "monster1", "monster2"),
 }
 
+COUNTED = {"slay": quests.Slay, "runes": quests.Runes, "lair": quests.Lair}
+
 SCENES: dict[str, Scene] = {
     **{f"delve {seed}, level {LEVELS[seed % 6]}":
        partial(played, seed, DELVE, LEVELS[seed % 6]) for seed in range(18)},
@@ -236,17 +239,17 @@ SCENES: dict[str, Scene] = {
        partial(aimed, seed, LEVELS[seed % 6]) for seed in range(24)},
     **{f"{name}, {apart} s apart": partial(combo, wanted, apart)
        for name, wanted in COMBOS.items() for apart in (0.3, 0.9, 1.2, 2.9, 3.2)},
-    **{f"quest: {kind} {need}": partial(quest, kind, need, "")
-       for kind in quests.Kind if kind is not quests.Kind.SKILL for need in (1, 2, 5)},
-    **{f"quest: {name}": partial(quest, quests.Kind.SKILL, 1, name) for name in quests.SKILLS},
+    **{f"quest: {name} {need}": partial(quest, partial(kind, need))
+       for name, kind in COUNTED.items() for need in (1, 2, 5)},
+    **{f"quest: {asks.name}": partial(quest, partial(quests.Skill, 1, asks)) for asks in quests.SKILLS},
     **{f"delve, {nudges} nudges, level {level}":
        lambda nudges=nudges, level=level: tilted(Delve(4, level), nudges)
        for nudges in (1, 2, 3) for level in (1, 5)},
     **{f"classic, {nudges} nudges": lambda nudges=nudges: tilted(Pinball(4), nudges)
        for nudges in (1, 2, 3)},
-    **{f"tilted, quest: {kind}{name and ' ' + name}": partial(unmoved, kind, name)
-       for kind, name in (*((kind, "") for kind in quests.Kind if kind is not quests.Kind.SKILL),
-                          *((quests.Kind.SKILL, name) for name in quests.SKILLS))},
+    **{f"tilted, quest: {name}": partial(unmoved, partial(kind, 1)) for name, kind in COUNTED.items()},
+    **{f"tilted, quest: skill {asks.name}": partial(unmoved, partial(quests.Skill, 1, asks))
+       for asks in quests.SKILLS},
     **{f"what's asked at level {level}": partial(asked, level) for level in LEVELS},
 }  # fmt: skip
 """Every scene, by its name."""

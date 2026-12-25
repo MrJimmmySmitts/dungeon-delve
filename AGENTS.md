@@ -22,6 +22,8 @@ synced records) comes in through `Delver` and its own arcadeshell host. Free and
 - A game replays exactly from its seed: the quests have their own seeded randomness
   (by seed and floor), and the nudges and the stairs' kick use the game's. Keep it so
   (`random` is fine here; it's a game).
+- A new quest or combo is a class of its own (a `Rule`) and a place in `quests.KINDS` or
+  `combos.COMBOS`: `game` never asks which one it has.
 - The level helps, never scores more: keep what it gives in `delve/aid`.
 - Each phone frame has a budget, measured in Number Go Up (`task audit:perf` there): draw
   in an order that holds from frame to frame, so Flet sends only what changed.
