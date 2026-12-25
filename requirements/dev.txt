@@ -9,3 +9,6 @@ deptry==0.25.1
 pip-audit==2.10.1
 bandit==1.9.4
 vulture==2.16
+# AlloEngine records how the game plays (task record); the game itself doesn't use it yet. The
+# same tag as libs.txt's.
+alloengine @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.63.0#subdirectory=alloengine
