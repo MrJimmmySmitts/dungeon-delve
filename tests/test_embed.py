@@ -6,7 +6,8 @@ import subprocess
 import sys
 import unittest
 
-STANDALONE = ("dungeondelve.keeper", "dungeondelve.save", "dungeondelve.ledger",
+STANDALONE = ("dungeondelve.app", "dungeondelve.keeper", "dungeondelve.save",
+              "dungeondelve.ledger",
               "dungeondelve.progress", "dungeondelve.words", "dungeondelve.desktop",
               "dungeondelve.phone", "dungeondelve.__main__", "PySide6", "flet")  # fmt: skip
 
