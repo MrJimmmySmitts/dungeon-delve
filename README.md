@@ -41,6 +41,7 @@ The tasks are in `Taskfile.yml` ([taskfile.dev](https://taskfile.dev)): `task --
 | Changing a library too | `task setup:kits` (alloworld-kits beside this repository, editable) |
 | While working | `task fix`, `task test -- -k name`, `task preview` (a throwaway save), `task phone` (the phone's screen in a window) |
 | Changing code that should change nothing in play | `task record` before, `task record:check` after: 125 scenes, and which play or look different (`tools/scenes.py`) |
+| After changing the controls, or adding a quest or combo | `task design` (AlloEngine renews its parts of [docs/design.md](docs/design.md); the rest is written by hand, in the same nine sections) |
 | Before every commit | `task check` |
 | Builds | `task build:desktop`, `task build:android` (on Windows, an administrator's PowerShell) |
 
@@ -78,8 +79,8 @@ agree), commit, then push a tag such as `v0.2.0`: the Release workflow builds th
 downloads and makes a draft release to check and publish. The APK is signed with the
 upload key in the repository's Actions secrets (`ANDROID_UPLOAD_KEYSTORE_BASE64`,
 `ANDROID_UPLOAD_KEY_ALIAS`, `ANDROID_UPLOAD_KEYSTORE_PASSWORD`,
-`ANDROID_UPLOAD_KEY_PASSWORD`); without them it's debug-signed, which phones install
-all the same.
+`ANDROID_UPLOAD_KEY_PASSWORD`); without them it's debug-signed. A phone installs that,
+but each build is signed with a different key, so it can't update one already there.
 
 ## Licence
 

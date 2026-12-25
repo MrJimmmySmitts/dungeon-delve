@@ -6,7 +6,7 @@
 #   the files are kept as the run's artifacts instead.
 #
 # The APK is signed with the upload key in the repository's Actions secrets
-# (README, "Releases"); without them it's debug-signed, which phones install all the same.
+# (README, "Releases"); without them it's debug-signed, and can't update one already installed.
 name: Release
 
 on:
