@@ -104,7 +104,8 @@ extend_exclude = ["tools", "packaging", "mobile", "tests"]
 
 # arcadeshell's own libraries: declared so that pip takes the release tested with it.
 [tool.deptry.per_rule_ignores]
-DEP002 = ["menukit", "settingskit", "hudkit"]
+# The window is arcadeshell's, so only it imports PySide6: the desktop extra still installs it.
+DEP002 = ["menukit", "settingskit", "hudkit", "PySide6-Essentials"]
 
 [tool.deptry.package_module_name_map]
 PySide6-Essentials = "PySide6"
