@@ -40,6 +40,7 @@ The tasks are in `Taskfile.yml` ([taskfile.dev](https://taskfile.dev)): `task --
 | Once | `task setup` (the game editable, the libraries at their tag, the tools) |
 | Changing a library too | `task setup:kits` (alloworld-kits beside this repository, editable) |
 | While working | `task fix`, `task test -- -k name`, `task preview` (a throwaway save), `task phone` (the phone's screen in a window) |
+| Changing code that should change nothing in play | `task record` before, `task record:check` after: 125 scenes, and which play or look different (`tools/scenes.py`) |
 | Before every commit | `task check` |
 | Builds | `task build:desktop`, `task build:android` (on Windows, an administrator's PowerShell) |
 
@@ -63,10 +64,10 @@ The tasks are in `Taskfile.yml` ([taskfile.dev](https://taskfile.dev)): `task --
 The libraries are from [alloworld-kits](https://github.com/MrJimmmySmitts/alloworld-kits),
 asked for by version range in `pyproject.toml` (any release in it will do, so an app
 takes a kits fix without waiting for this game) and pinned by tag in
-`requirements/libs.txt`, the one tested here (v0.29.0): `arcadekit` (the game
+`requirements/libs.txt`, the one tested here (v0.63.0): `arcadekit` (the game
 core), `sketchkit` (drawing), `arcadeshell` (the game's screens on the desktop and
 the phone, and the records popped up after a game that wins or places; it brings
-`menukit` and `settingskit`, pinned beside it), `savekit` (the
+`menukit`, `settingskit` and `hudkit`, pinned beside it), `savekit` (the
 save: where it's kept, written whole, checked when read) and `recordkit` (the records: a
 top 10 of scores in each mode).
 

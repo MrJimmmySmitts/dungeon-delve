@@ -19,5 +19,8 @@ mobile/src/savekit/
 mobile/src/recordkit/
 mobile/src/menukit/
 mobile/src/settingskit/
+mobile/src/hudkit/
 # A save made while trying the game (task preview).
 .preview/
+# How the game plays, recorded to check a change against (task record).
+.record/
