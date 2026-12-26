@@ -45,7 +45,8 @@ tasks:
         {{.VENV_PYTHON}} -m pip install -e {{.KITS}}/arcadekit -e {{.KITS}}/sketchkit[qt,flet]
         -e {{.KITS}}/settingskit -e {{.KITS}}/menukit[qt,flet]
         -e {{.KITS}}/arcadeshell[qt,flet] -e {{.KITS}}/savekit -e {{.KITS}}/recordkit
-        -e {{.KITS}}/hudkit -e {{.KITS}}/alloengine
+        -e {{.KITS}}/hudkit -e {{.KITS}}/cardkit -e {{.KITS}}/defensekit -e {{.KITS}}/ballkit
+        -e {{.KITS}}/alloengine
 
   fix:
     desc: Fix what ruff can, and format

@@ -13,18 +13,16 @@ license-files = ["LICENSE"]
 dependencies = [
     # The libraries from alloworld-kits: any release in these ranges, so an app needn't wait
     # for this game to take a fix (requirements/libs.txt pins the tag it's tested on).
-    "arcadekit>=0.4.28,<0.5",
+    "arcadekit>=0.4.33,<0.5",
     "sketchkit>=0.4.9,<0.5",
-    "settingskit>=0.2.0,<0.3",  # arcadeshell's, through menukit
-    "menukit>=0.5.4,<0.6",  # arcadeshell's (its menus)
-    "arcadeshell>=0.9.13,<0.10",
-    "savekit>=0.1.1,<0.2",
-    "recordkit>=0.1.0,<0.2",
-    "hudkit>=0.1.1,<0.2",  # menukit's
+    "arcadeshell>=0.9.14,<0.10",
+    "hudkit>=0.1.4,<0.2",
+    "ballkit>=0.2.0,<0.3",
+    "alloengine>=0.7.0,<0.8",
 ]
 
 [project.optional-dependencies]
-desktop = ["PySide6-Essentials>=6.8"]  # the window (Qt)
+# The window is arcadeshell[qt] (requirements/app.txt); the phone's screen is Flet.
 phone = ["flet==1.1.4"]  # the phone's screen (mobile/ builds the APK)
 
 [project.gui-scripts]
@@ -43,8 +41,10 @@ line-length = 99
 target-version = "py311"
 extend-include = ["*.pyw"]
 extend-exclude = ["mobile/build", "mobile/src/dungeondelve", "mobile/src/arcadekit",
-                  "mobile/src/sketchkit", "mobile/src/arcadeshell", "mobile/src/savekit", "mobile/src/recordkit",
-                  "mobile/src/menukit", "mobile/src/settingskit", "mobile/src/hudkit"]
+                  "mobile/src/sketchkit", "mobile/src/arcadeshell", "mobile/src/savekit",
+                  "mobile/src/recordkit", "mobile/src/ballkit",
+                  "mobile/src/defensekit", "mobile/src/cardkit", "mobile/src/hudkit",
+                  "mobile/src/menukit", "mobile/src/settingskit", "mobile/src/alloengine"]
 
 [tool.ruff.lint]
 select = [
@@ -74,7 +74,7 @@ known-first-party = ["dungeondelve"]
 [tool.mypy]
 python_version = "3.12"
 files = ["src", "tests", "mobile/src/main.py"]  # the tests are typed too
-mypy_path = ["src"]
+mypy_path = ["src", "tests"]
 explicit_package_bases = true
 ignore_missing_imports = true
 disallow_untyped_defs = true
@@ -101,11 +101,6 @@ exclude_dirs = ["tests", "build", "dist", ".venv", "mobile/build"]
 [tool.deptry]
 known_first_party = ["dungeondelve"]
 extend_exclude = ["tools", "packaging", "mobile", "tests"]
-
-# arcadeshell's own libraries: declared so that pip takes the release tested with it.
-[tool.deptry.per_rule_ignores]
-# The window is arcadeshell's, so only it imports PySide6: the desktop extra still installs it.
-DEP002 = ["menukit", "settingskit", "hudkit", "PySide6-Essentials"]
 
 [tool.deptry.package_module_name_map]
 PySide6-Essentials = "PySide6"

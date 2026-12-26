@@ -41,36 +41,31 @@ The tasks are in `Taskfile.yml` ([taskfile.dev](https://taskfile.dev)): `task --
 | Changing a library too | `task setup:kits` (alloworld-kits beside this repository, editable) |
 | While working | `task fix`, `task test -- -k name`, `task preview` (a throwaway save), `task phone` (the phone's screen in a window) |
 | Changing code that should change nothing in play | `task record` before, `task record:check` after: 125 scenes, and which play or look different (`tools/scenes.py`) |
-| After changing the controls, or adding a quest or combo | `task design` (AlloEngine renews its parts of [docs/design.md](docs/design.md); the rest is written by hand, in the same nine sections) |
+| After changing the controls, or what the game is made of | `task design` (AlloEngine renews its parts of [docs/design.md](docs/design.md); the rest is written by hand, in the same nine sections) |
 | Before every commit | `task check` |
 | Builds | `task build:desktop`, `task build:android` (on Windows, an administrator's PowerShell) |
 
 ### Layout of the `dungeondelve` package
 
+Everything but `desktop/` and `phone/` is toolkit-free (`tests/test_layout.py` checks).
+
 | Module | What's in it |
 | --- | --- |
-| `table` | The table and the ball on it: the geometry, the plunger, flippers, bumpers, slingshots and targets, nudging and tilting, and draining; a mode scores the hits (no toolkit, like everything but the apps) |
-| `classic` | Classic: the old table's rules (the bank of targets and its multiplier) |
-| `delve/` | Delve: `quests` (each floor's), `combos` (the named shots), `stairs` (the door, then the way down), `aid` (what a level gives) and `game` (the floors, scoring times the floor) |
-| `delver`, `modes`, `progress` | Who delves (their level), Delve and Classic and `make()`, and experience from floors gone down, and levels |
+| `table` | The table Classic and most of Delve's floors are played on, described as a ballkit `Table`: its walls, plunger, flippers, bumpers, slingshots, targets and gate |
+| `classic` | Classic: a ballkit `PinballGame` with the old table's points and multiplier |
+| `delve/` | Delve: `game` (a `PinballGame` where the bumpers are monsters, and the stairs go down), `places` (the tables it's played on: the hall, and the crypt every third floor), `quests` (what a floor may ask) and `combos` (the named shots), each described with arcadekit's goals and combos, and `aid` (what a level gives) |
+| `delver`, `modes` | Who delves (their level), and the two modes and `make()` one |
+| `drawing/` | How each mode differs from ballkit's `TableLook`: the monsters, runes, spiked walls and stairs, and the words on the table |
 | `palette` | The light and dark themes |
-| `drawing/` | Drawn through sketchkit's `Sketch`: `table` (what both modes share), `classic`, `delve` (the monsters, runes, spiked walls, stairs and the quest), `game` (either) |
-| `save`, `ledger` | The save file (checked as it's read), and noting a finished game in it |
-| `words` | What's said: a finished game, the delver's level, the records |
-| `spec`, `keeper` | The game as arcadeshell's screens show it, and the host they're given over the save |
-| `embed` | All another app (Number Go Up) takes, in one place: the game without the standalone save, keeper or apps (`tests/test_embed.py` checks it loads no toolkit) |
-| `app` | The game standing alone, as arcadeshell's `App`: its title, colours, save, level and records |
-| `desktop/`, `phone/` | Opening that in arcadeshell's window (Qt) and phone screen (Flet) |
+| `progress` | What's kept between games: experience from floors, levels, records and the deepest floor, in alloengine's save |
+| `spec`, `app`, `embed` | The game as arcadeshell shows it, standing alone, and all another app (Number Go Up) takes |
+| `desktop/`, `phone/` | Opening it in arcadeshell's window (Qt) and phone screen (Flet) |
 
-The libraries are from [alloworld-kits](https://github.com/MrJimmmySmitts/alloworld-kits),
-asked for by version range in `pyproject.toml` (any release in it will do, so an app
-takes a kits fix without waiting for this game) and pinned by tag in
-`requirements/libs.txt`, the one tested here (v0.63.0): `arcadekit` (the game
-core), `sketchkit` (drawing), `arcadeshell` (the game's screens on the desktop and
-the phone, and the records popped up after a game that wins or places; it brings
-`menukit`, `settingskit` and `hudkit`, pinned beside it), `savekit` (the
-save: where it's kept, written whole, checked when read) and `recordkit` (the records: a
-top 10 of scores in each mode).
+The game is made of AlloEngine's parts, from
+[alloworld-kits](https://github.com/MrJimmmySmitts/alloworld-kits): `ballkit` plays the table and
+shows it, `arcadekit` has the quests and combos, `hudkit` the words on the table, and `alloengine`
+keeps the save and stands the app alone. They're pinned by tag in `requirements/libs.txt`, by range
+in `pyproject.toml`.
 
 ### Releases
 

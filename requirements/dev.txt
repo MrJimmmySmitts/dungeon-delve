@@ -9,7 +9,4 @@ deptry==0.25.1
 pip-audit==2.10.1
 bandit==1.9.4
 vulture==2.16
-# AlloEngine records how the game plays (task record) and writes docs/design.md (task design); the
-# game itself uses the kits under it. The same tag as libs.txt's.
-alloengine @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.63.0#subdirectory=alloengine
-markdown-it-py==4.4.0  # the design document as a web page
+markdown-it-py==4.4.0  # the design document as a web page (task design)

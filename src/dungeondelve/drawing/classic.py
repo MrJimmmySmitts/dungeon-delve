@@ -1,35 +1,23 @@
-"""The classic drawn: the old table in plain lines and shapes."""
+"""How Classic looks: the engine's table, and what everything's multiplied by (no toolkit)."""
 
 from __future__ import annotations
 
-from arcadekit.collide import Box, Post
-from sketchkit.palette import mix
-from sketchkit.sketch import Sketch
+from typing import Any
 
-from dungeondelve.classic import Pinball
-from dungeondelve.drawing.table import NOTE_Y, moving, walls, warning
-from dungeondelve.table import HEIGHT, MIDDLE, TABLE, WIDTH
+from ballkit.tablelook import TableLook, centred, usual
+from hudkit.showing import Words
+
+from dungeondelve.table import MIDDLE, NOTE_Y, TABLE
 
 
-def draw(sketch: Sketch, game: Pinball) -> None:
-    """Draw the table, the flippers, the plunger, the ball and what's lit."""
-    colours = sketch.colours
-    sketch.frame(0, 0, WIDTH, HEIGHT)
-    walls(sketch, colours.amber)
-    for solid in TABLE:
-        if isinstance(solid, Post):
-            index = int(solid.tag.removeprefix("bumper"))
-            lit = game.lit_bumper(index)
-            fill = colours.primary if lit else mix(colours.primary, colours.surface, 0.7)
-            sketch.circle(solid.centre, solid.radius, fill=fill, line=colours.primary)
-        elif isinstance(solid, Box):
-            index = int(solid.tag.removeprefix("target"))
-            shown = colours.amber if index in game.lit else None
-            width, height = solid.right - solid.left, solid.bottom - solid.top
-            sketch.box(solid.left, solid.top, width, height, fill=shown, line=colours.amber)
-    moving(sketch, game)
-    if not warning(sketch, game) and game.multiplier > 1:
-        size = sketch.points(1.1)
-        sketch.text(
-            MIDDLE, NOTE_Y, f"{game.multiplier}×", colour=colours.amber, points=size, bold=True
-        )
+def times(game: Any) -> str:
+    """Return the multiplier, past the first, while there's nothing more pressing to say."""
+    pressing = game.tilted_over or game.nudged.warned
+    return "" if game.times == 1 or pressing else f"{game.times}×"
+
+
+LOOK = TableLook((
+    *usual(TABLE, NOTE_Y),
+    Words("times", centred(MIDDLE, NOTE_Y), times,
+          lambda _game, colours: colours.amber, bold=True),
+))  # fmt: skip

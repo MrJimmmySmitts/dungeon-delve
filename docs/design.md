@@ -30,8 +30,8 @@ drains. A game replays exactly from its seed.
 
 ### The table
 
-The table is the old one, unchanged in its physics (`table.py`): a plunger lane down
-the right with a one-way gate, two flippers, three pop bumpers, two slingshots and a bank
+The table is the old one, unchanged in its physics (described in `table.py`, and played by
+the engine): a plunger lane down the right with a one-way gate, two flippers, three pop bumpers, two slingshots and a bank
 of three targets on the left; nudging, and a tilt after too many nudges at once. In
 Delve its pieces are the dungeon's:
 
@@ -45,6 +45,12 @@ Delve its pieces are the dungeon's:
 **The stairs** are a barred door, a post the ball bounces off for a few points, while
 the floor's quest isn't done. Once it's done they open into a hole: a ball rolling over
 it is caught, held a second while the party goes down, and kicked back out below.
+
+**The crypt** is a second table (`delve/places.py`): every third floor (3, 6, 9 and on) is there,
+and the rest are in the hall, the table above. Four monsters stand round the stairs, the runes are
+on the right, and a third spiked wall is on the left. The lane, the flippers and all below them are
+the hall's, and everything's worth the same. Its lair is all four monsters. A place is a table and
+where its stairs are; another is one more description and a rule for which floors it's on.
 
 ### Scoring
 
@@ -96,8 +102,8 @@ Variants: Delve, Classic.
 
 ### Floors and quests
 
-Each floor draws one quest, the same for the same seed and floor (`delve/quests.py`). Each kind
-is one of AlloEngine's Rules, told of every strike, rune bank and combo, and counting its own:
+Each floor draws one quest, the same for the same seed and floor (`delve/quests.py`). Each is
+one of AlloEngine's goals, described, told of every strike, rune bank and combo, and counting its own:
 
 | Quest | Asks | Deeper |
 | --- | --- | --- |
@@ -111,8 +117,8 @@ is one of AlloEngine's Rules, told of every strike, rune bank and combo, and cou
 Each shot within 3 seconds of the last keeps the chain going; a spiked wall keeps it
 going too but is skipped over by the combos, so it never breaks one. When the shots end
 in a combo, its name shows on the table a moment and the chain starts afresh
-(`delve/combos.py`). Each combo is a Rule too, asked at every shot whether it's been made; the
-first in the table to say yes is the one. Each bonus is times the floor.
+(`delve/combos.py`). Each combo is one of the engine's too, described, and asked at every shot
+whether it's been made; the first in the table to say yes is the one. Each bonus is times the floor.
 
 | Combo | Shots | Bonus |
 | --- | --- | --- |
@@ -149,31 +155,17 @@ None of its own.
 
 ### Rule: what's in force, told of each moment
 
-- **Combo**: A named run of shots, asked at every shot whether it's just been made.
-  - **Warding**: The three runes, one after another.
-  - **Ambush**: Three different monsters, one after another.
-  - **Smite**: The same monster three times.
-  - **Descent**: A rune, then down the open stairs.
-  - **Charge**: A spiked wall, then a monster at once.
-- **Quest**: A floor's quest and how far it's got; done opens the stairs.
-  - **Slay**: Strike the monsters, any of them: more on each floor, up to a most.
-  - **Runes**: Light all three runes: twice from floor 4, three times from floor 7.
-  - **Lair**: Strike every monster: twice each, and once more every third floor.
-  - **Skill**: Make a given named combo (combos), from floor 3.
+Each a `Different`: Warding, Ambush.
 
-Each a `Warding`: Warding.
+Each a `Same`: Smite.
 
-Each a `Ambush`: Ambush.
+Each a `InOrder`: Descent, Charge.
 
-Each a `Smite`: Smite.
-
-Each a `Descent`: Descent.
-
-Each a `Charge`: Charge.
+The engine's own: `Combo`, `Count`, `Different`, `Each`, `Goal`, `InOrder`, `Same`.
 
 ### Piece: what's on the screen
 
-None of its own.
+The engine's own: `Dots`, `Words`.
 <!-- engine: end -->
 
 ## How it looks and sounds
@@ -193,7 +185,13 @@ steps. A combo's name shows on the table a moment. There's no sound.
 - **The level helps, and never scores more**: a saved ball, easier quests, a fourth ball.
 - **The floor multiplies the score**, in place of Classic's multiplier.
 - **Descent is never a quest**: it needs the stairs open, which is what a quest is for.
-- **One of the engine's roles** (December 2026). Quests and combos are rules, as each is in force
+- **Made from the engine alone** (26 December 2026). AlloEngine holds every mechanic: the ball, the
+  plunger, flippers, bumpers, slingshots, targets, nudging and tilting, holes, the ball saver, goals
+  and combos, the look of a table, the save and the levels. What's here is the table, the numbers,
+  the words, the dungeon's own pieces, and what a floor is. It plays and looks as it did, but for one
+  thing: the flippers, the plunger and the spare balls stay in sight while the ball is down the stairs.
+- **One of the engine's roles** (December 2026, before that). Quests and combos are rules, as each
+  is in force
   and told of what happens. Nothing else is an element: the ball is the only thing that moves, by
   the table's physics, so there are no behaviours or entities; the ball saver and the wait down the
   stairs are single countdowns, so there are no effects; what the player does is work the table, so
@@ -208,7 +206,7 @@ In play, a simple bot goes down 2 to 5 floors a game. Charge fires often, since 
 feed the monsters.
 
 <!-- engine: kits -->
-Made with: arcadekit, sketchkit, arcadeshell, recordkit, savekit.
+Made with: AlloEngine, arcadekit, sketchkit, hudkit, arcadeshell, ballkit.
 <!-- engine: end -->
 
 ## What's next

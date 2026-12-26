@@ -19,61 +19,52 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tests"))
 
 from alloengine.recording import Look, Scene
 from arcadekit.core import STEPS_A_SECOND, Control
+from arcadekit.deeds import Deed
+from arcadekit.goals import Goal
 from arcadekit.vector import Vec
+from shots import MONSTERS, RUNES, SHOTS, aim
+from sketches import Recorder
 from sketchkit.sketch import Sketch
-from test_delve import place
-from test_drawing import Recorder
 
 from dungeondelve.classic import Pinball
-from dungeondelve.delve import aid, quests, stairs
+from dungeondelve.delve import aid, quests
+from dungeondelve.delve.combos import MONSTER
 from dungeondelve.delve.game import Delve
 from dungeondelve.delver import Delver
-from dungeondelve.drawing.game import draw_game
+from dungeondelve.drawing import draw
 from dungeondelve.modes import CLASSIC, DELVE, make
 from dungeondelve.palette import DARK, LIGHT
-from dungeondelve.table import (
-    BALL_RADIUS,
-    BUMPER_RADIUS,
-    BUMPERS,
-    FLIPPER_Y,
-    LANE_X,
-    LEFT_SLING,
-    MIDDLE,
-    TARGET_TOPS,
-)
+from dungeondelve.table import FLIPPERS, LANE_X, MIDDLE
 
 PLAYED, AIMED = 120, 60  # seconds
 LEVELS = (1, 2, 3, 5, 8, 13)  # no help, a ball saver, easier quests, ... , a fourth ball
-MONSTERS = ("monster0", "monster1", "monster2")
-RUNES = ("rune0", "rune1", "rune2")
-SHOTS = (*MONSTERS, *RUNES, "wall", "stairs")
 FLIPS = {Control.LEFT: (4.0, MIDDLE), Control.RIGHT: (MIDDLE, 14.5)}  # where each flipper reaches
 
 
 def state(game: Pinball | Delve) -> str:
     """Return all that's going on, as a player would meet it."""
-    ball = game.ball
+    ball, nudged = game.ball, game.nudged
     said: list[object] = [
-        game.phase.name, game.score, game.balls, game.serving, game.pull, game.danger,
-        game.on_tilt, game.warned, ball.position, ball.velocity,
-        [bar.tip for bar in game.flippers], [game.lit_bumper(i) for i in range(len(BUMPERS))],
+        game.phase.name, game.score, game.balls, game.serving, game.pull, nudged.danger,
+        nudged.tilted, nudged.warned, ball.position, ball.velocity,
+        [bar.tip for bar in game.flippers], [game.bumper_lit(i) for i in range(len(game.table.bumpers))],
         game.random.getstate()[1][-1],
     ]  # fmt: skip
     if isinstance(game, Delve):
         quest = game.quest
         said += [
-            game.floor, game.descended, quest.text, quest.got, quest.need, quest.done,
-            sorted(game.runes), game.open, game.saving, game.down, game.shown,
+            game.floor, game.floor - 1, quest.text, quest.got, quest.need, quest.done,
+            sorted(game.lights[0].lit), game.open, game.saving, bool(game.caught), game.shown,
         ]  # fmt: skip
     else:
-        said += [sorted(game.lit), game.multiplier]
+        said += [sorted(game.lights[0].lit), game.times]
     return repr(said)
 
 
 def seen(game: Pinball | Delve, *, dark: bool = False) -> Look:
     """Return what's drawn of ``game``."""
     sketch = Recorder(DARK if dark else LIGHT)
-    draw_game(cast(Sketch, sketch), game)
+    draw(cast(Sketch, sketch), game)
     return Look(repr(sketch.marks))
 
 
@@ -110,7 +101,7 @@ def played(seed: int, mode: str, level: int) -> Iterator[str | Look]:
 def _flip(game: Pinball | Delve, hand: random.Random) -> None:
     at = game.ball.position
     for control, (left, right) in FLIPS.items():
-        near = left <= at.x < right and FLIPPER_Y - 2.2 < at.y < FLIPPER_Y + 2.5
+        near = left <= at.x < right and -2.2 < at.y - FLIPPERS.middle.y < 2.5
         if near and not game.held(control) and hand.random() < 0.8:
             game.press(control)
         elif not near and game.held(control):
@@ -120,28 +111,12 @@ def _flip(game: Pinball | Delve, hand: random.Random) -> None:
         game.release(Control.UP)
 
 
-def aim(game: Delve, shot: str) -> None:
-    """Send the ball straight at ``shot``."""
-    if shot in MONSTERS:
-        under = BUMPERS[MONSTERS.index(shot)] + Vec(0, BUMPER_RADIUS + BALL_RADIUS + 0.3)
-        place(game, under, Vec(0, -20))
-    elif shot in RUNES:
-        place(game, Vec(2.0, TARGET_TOPS[RUNES.index(shot)] + 0.7), Vec(-20, 0))
-    elif shot == "wall":
-        top, _bottom, inner = LEFT_SLING
-        along = inner - top
-        off = Vec(along.y, -along.x) * (1 / along.length)
-        place(game, top + along * 0.5 + off * 1.2, off * -20)
-    else:
-        place(game, stairs.CENTRE + Vec(0, stairs.RADIUS + BALL_RADIUS + 0.4), Vec(0, -12))
-
-
 def shots(game: Delve, wanted: Sequence[str], apart: float) -> Iterator[str | Look]:
     """Make the shots ``wanted``, ``apart`` seconds from one to the next."""
     for shot in wanted:
         if game.over:
             return
-        if not game.down:
+        if not game.caught:
             aim(game, shot)
         yield from onward(game, round(apart * STEPS_A_SECOND))
 
@@ -170,13 +145,13 @@ def aimed(seed: int, level: int) -> Iterator[str | Look]:
 def combo(wanted: Sequence[str], apart: float) -> Iterator[str | Look]:
     """Make one run of shots, the stairs open, twice over, then see what's left of it."""
     game = Delve(2)
-    game.quest = quests.Slay(1)
-    game.quest.struck(0)
+    game.quest = quests.slay(1)
+    game.quest.did(Deed(MONSTER, 0))
     yield from shots(game, [*wanted, *wanted], apart)
     yield from onward(game, 3 * STEPS_A_SECOND)
 
 
-def quest(asks: Callable[[], quests.Quest]) -> Iterator[str | Look]:
+def quest(asks: Callable[[], Goal]) -> Iterator[str | Look]:
     """Work at one kind of quest till it's done, then go down the stairs."""
     game = Delve(5, level=3)
     game.quest = asks()
@@ -184,6 +159,17 @@ def quest(asks: Callable[[], quests.Quest]) -> Iterator[str | Look]:
     while not game.open and game.ticks < 40 * STEPS_A_SECOND and not game.over:
         yield from shots(game, [hand.choice((*MONSTERS, *RUNES, "wall"))], 0.35)
     yield from shots(game, ["stairs"], 2.0)
+
+
+def crypt(seed: int, level: int) -> Iterator[str | Look]:
+    """Go down to the crypt, strike all that's there, and on down to the hall again."""
+    game = Delve(seed, level)
+    for _ in range(2):
+        game.quest = quests.slay(1)
+        yield from shots(game, ["monster0", "stairs"], 1.2)
+    yield from shots(game, [*MONSTERS, "monster3", *RUNES, "wall", "stairs"], 0.5)
+    game.quest = quests.slay(1)
+    yield from shots(game, ["monster3", "stairs"], 1.2)
 
 
 def tilted(game: Pinball | Delve, nudges: int) -> Iterator[str | Look]:
@@ -195,17 +181,17 @@ def tilted(game: Pinball | Delve, nudges: int) -> Iterator[str | Look]:
         game.press(Control.UP)
         game.release(Control.UP)
         yield from onward(game, 10)
-    if isinstance(game, Delve) and game.on_tilt:
+    if isinstance(game, Delve) and game.tilted_over:
         yield from shots(game, [*MONSTERS, *RUNES, "wall"], 0.3)
     yield from onward(game, 10 * STEPS_A_SECOND)
 
 
-def unmoved(asks: Callable[[], quests.Quest]) -> Iterator[str | Look]:
+def unmoved(asks: Callable[[], Goal]) -> Iterator[str | Look]:
     """Do what a quest asks on a tilted table, where none of it counts."""
     game = Delve(6)
     game.quest = asks()
     game.start()
-    game.on_tilt = True
+    game.nudged.tilted = True
     yield from shots(game, [*MONSTERS, *RUNES, "wall", "monster0"], 0.3)
 
 
@@ -214,7 +200,7 @@ def asked(level: int) -> Iterator[str | Look]:
     yield repr((aid.balls(level), aid.saver_seconds(level), aid.ease(level)))
     for seed in range(60):
         for floor in range(1, 25):
-            found = quests.pick(seed, floor, aid.ease(level))
+            found = quests.quest(seed, floor, aid.ease(level))
             yield repr((seed, floor, found.text, found.need, found.got, found.done))
 
 
@@ -229,7 +215,7 @@ COMBOS = {
     "a rune between": ("monster0", "rune1", "monster1", "monster2"),
 }
 
-COUNTED = {"slay": quests.Slay, "runes": quests.Runes, "lair": quests.Lair}
+COUNTED = {"slay": quests.slay, "runes": quests.runes, "lair": quests.lair}
 
 SCENES: dict[str, Scene] = {
     **{f"delve {seed}, level {LEVELS[seed % 6]}":
@@ -241,14 +227,16 @@ SCENES: dict[str, Scene] = {
        for name, wanted in COMBOS.items() for apart in (0.3, 0.9, 1.2, 2.9, 3.2)},
     **{f"quest: {name} {need}": partial(quest, partial(kind, need))
        for name, kind in COUNTED.items() for need in (1, 2, 5)},
-    **{f"quest: {asks.name}": partial(quest, partial(quests.Skill, 1, asks)) for asks in quests.SKILLS},
+    **{f"quest: {asks.name}": partial(quest, partial(quests.skill, asks)) for asks in quests.SKILLS},
+    **{f"the crypt {seed}, level {level}": partial(crypt, seed, level)
+       for seed, level in ((1, 1), (2, 5), (3, 8))},
     **{f"delve, {nudges} nudges, level {level}":
        lambda nudges=nudges, level=level: tilted(Delve(4, level), nudges)
        for nudges in (1, 2, 3) for level in (1, 5)},
     **{f"classic, {nudges} nudges": lambda nudges=nudges: tilted(Pinball(4), nudges)
        for nudges in (1, 2, 3)},
     **{f"tilted, quest: {name}": partial(unmoved, partial(kind, 1)) for name, kind in COUNTED.items()},
-    **{f"tilted, quest: skill {asks.name}": partial(unmoved, partial(quests.Skill, 1, asks))
+    **{f"tilted, quest: skill {asks.name}": partial(unmoved, partial(quests.skill, asks))
        for asks in quests.SKILLS},
     **{f"what's asked at level {level}": partial(asked, level) for level in LEVELS},
 }  # fmt: skip

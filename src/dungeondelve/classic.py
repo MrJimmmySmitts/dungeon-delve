@@ -1,60 +1,50 @@
-"""Classic: the old pinball table, its rules unchanged (no toolkit).
+"""Classic: the old table's rules (no toolkit).
 
-Bumpers score 100 and slingshots 10. Lighting the three targets on the left
-scores 500 each and 5,000 for the bank, and raises the multiplier (up to 5x)
-until the ball drains; a lit target hit again scores 50. Three balls.
+Bumpers, slingshots and targets score. Lighting the whole bank of targets raises
+:attr:`~ballkit.pinball.PinballGame.times`, which multiplies every score, until the ball drains.
 """
 
 from __future__ import annotations
 
-from arcadekit.vector import Vec
+from ballkit.lights import Lit
+from ballkit.pinball import PinballGame
 
-from dungeondelve.table import TARGET_TOPS, Table
+from dungeondelve.table import TABLE
 
 BUMPER_POINTS = 100
 SLING_POINTS = 10
 TARGET_POINTS = 500
 RELIT_POINTS = 50
-BANK_POINTS = 5000
-MOST_MULTIPLIER = 5
+BANK_POINTS = 5000  # every target lit
+MOST_TIMES = 5
 
 
-class Pinball(Table):
-    """One game of the classic table."""
+class Pinball(PinballGame):
+    """One game on the old table."""
 
     def __init__(self, seed: int) -> None:
-        """Start a game: the first ball on the plunger."""
-        super().__init__(seed)
-        self.lit: set[int] = set()  # targets lit
-        self.multiplier = 1
+        """Start with three balls, the first on the plunger."""
+        super().__init__(seed, TABLE)
 
-    def hit(self, tag: str, normal: Vec) -> None:
-        """Score a bumper, a slingshot that fired, or a target."""
-        if tag.startswith("bumper"):
-            self.bump(int(tag.removeprefix("bumper")), normal)
-            self._add(BUMPER_POINTS)
-        elif tag == "sling" and self.sling_fired(normal):
-            self._add(SLING_POINTS)
-        elif tag.startswith("target"):
-            self._target(int(tag.removeprefix("target")))
+    def bumped(self, index: int) -> None:
+        """Score a bumper."""
+        del index
+        self.gain(BUMPER_POINTS)
 
-    def drained(self) -> bool:
-        """Put the multiplier and the targets out; the ball is lost."""
-        self.multiplier = 1
-        self.lit = set()
-        return False
+    def slung(self, index: int) -> None:
+        """Score a slingshot."""
+        del index
+        self.gain(SLING_POINTS)
 
-    def _target(self, index: int) -> None:
-        if index in self.lit:
-            self._add(RELIT_POINTS)
-            return
-        self.lit.add(index)
-        self._add(TARGET_POINTS)
-        if len(self.lit) == len(TARGET_TOPS):
-            self._add(BANK_POINTS)
-            self.multiplier = min(MOST_MULTIPLIER, self.multiplier + 1)
-            self.lit = set()
+    def target_hit(self, bank: int, index: int, lit: Lit) -> None:
+        """Score a target; the last to light raises what everything's worth."""
+        del bank, index
+        self.gain(RELIT_POINTS if lit is Lit.AGAIN else TARGET_POINTS)
+        if lit is Lit.ALL:
+            self.gain(BANK_POINTS)
+            self.times = min(MOST_TIMES, self.times + 1)
 
-    def _add(self, points: int) -> None:
-        if not self.on_tilt:
-            self.score += points * self.multiplier
+    def drained(self) -> None:
+        """Start the next ball with nothing lit or multiplied."""
+        self.times = 1
+        self.lights[0].clear()

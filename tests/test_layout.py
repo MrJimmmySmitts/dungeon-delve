@@ -15,6 +15,8 @@ PACKAGE = ROOT / "src" / "dungeondelve"
 TOOLKITS = {"desktop": ("PySide6", "arcadeshell.qt", "sketchkit.qt"),
             "phone": ("flet", "arcadeshell.flet", "sketchkit.flet")}  # fmt: skip
 
+ENGINES_OWN = {"cardkit", "defensekit", "menukit", "recordkit", "savekit", "settingskit"}
+
 
 def imports(path: Path) -> set[str]:
     found = set()
@@ -73,11 +75,14 @@ class LayoutTests(unittest.TestCase):
             declared = tomllib.load(stream)["project"]["dependencies"]
         ranges: dict[str, str] = {}
         for item in declared:
-            found = re.fullmatch(r"(\w+)(>=[\d.]+,<[\d.]+)", item)
+            found = re.fullmatch(r"(\w+)(?:\[[\w,]+\])?(>=[\d.]+,<[\d.]+)", item)
             self.assertIsNotNone(found, f"{item}: a kits library by version range")
             assert found is not None  # (for mypy)
             ranges[found[1]] = found[2]
-        self.assertEqual(set(ranges), {re.split(r"[\[ @]", line)[0] for line in pinned})
+        # The rest are the engine's own, pinned because they aren't on PyPI; the game doesn't
+        # import them, so it doesn't ask for them.
+        names = {re.split(r"[\[ @]", line)[0] for line in pinned}
+        self.assertEqual(set(ranges), names - ENGINES_OWN)
         for name, wanted in ranges.items():
             low, high = (_parts(bound.lstrip("<>=")) for bound in wanted.split(","))
             with self.subTest(name):

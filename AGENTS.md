@@ -11,9 +11,12 @@ synced records) comes in through `Delver` and its own arcadeshell host. Free and
 
 - `src/dungeondelve/`: the game. Everything but `desktop/` (Qt) and `phone/` (Flet) is
   toolkit-free; `tests/test_layout.py` checks it.
-- The libraries are alloworld-kits' (`arcadekit`, `sketchkit`, `arcadeshell`,
-  `savekit`, `recordkit`), pinned by tag in `requirements/libs.txt` and asked for by version range in
-  `pyproject.toml` (the next minor version is out: a breaking change).
+- The game is made with AlloEngine alone: the engine holds every mechanic, and what's here is
+  content (numbers, words, colours, the table) and how it's put together. When something new doesn't
+  fit a part, the engine grows; it isn't written here.
+- The libraries are alloworld-kits' (`alloengine`, `ballkit`, `hudkit`, `arcadekit`,
+  `sketchkit`, `arcadeshell`), pinned by tag in `requirements/libs.txt` and asked for by version
+  range in `pyproject.toml` (the next minor version is out: a breaking change).
   Code general enough for another game goes there, not here.
 - `task record` and `task record:check` (AlloEngine's recorder) prove a change in the code
   changed nothing in play: record before it, check after it. Add a scene for anything new.
@@ -22,8 +25,8 @@ synced records) comes in through `Delver` and its own arcadeshell host. Free and
 - A game replays exactly from its seed: the quests have their own seeded randomness
   (by seed and floor), and the nudges and the stairs' kick use the game's. Keep it so
   (`random` is fine here; it's a game).
-- A new quest or combo is a class of its own (a `Rule`) and a place in `quests.KINDS` or
-  `combos.COMBOS`: `game` never asks which one it has.
+- A new quest or combo is a description (one of the engine's goals or combos) and a place in
+  `quests.ASKS` or `combos.COMBOS`: `game` never asks which one it has.
 - The level helps, never scores more: keep what it gives in `delve/aid`.
 - Each phone frame has a budget, measured in Number Go Up (`task audit:perf` there): draw
   in an order that holds from frame to frame, so Flet sends only what changed.
@@ -36,12 +39,12 @@ synced records) comes in through `Delver` and its own arcadeshell host. Free and
   tests too), dead code (vulture, with a checked allow-list), dependencies, bandit, and
   the tests with coverage (at least 90%).
 - **Suppressions say why**: `# noqa: N802 - Qt's name`.
-- **Data from outside is hostile until checked**: the save file is read through
-  `Save.from_dict`, which refuses anything of another shape or size; test it with
-  something hostile.
+- **Data from outside is hostile until checked**: the save file is read by
+  alloengine's keeper, as `progress.py` describes it, which refuses anything of another
+  shape or size; test it with something hostile.
 - **No secrets in the repository**: signing keys and passwords stay in Actions secrets.
 - **Tests** for every change, at the level where it can break: the table, the classic, Delve,
-  the save, the keeper, the drawing, the desktop window (Qt offscreen) and the phone
+  the save, the drawing, the desktop window (Qt offscreen) and the phone
   screen (a stand-in page).
 - **Versions** have three parts, [Full Release].[Major Update].[Minor Update] (`0.12.3`),
   and never a fourth. Full Release stays 0 until the game is finished: 1.0.0 is the
