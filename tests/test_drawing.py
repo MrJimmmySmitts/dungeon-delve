@@ -3,128 +3,116 @@
 from __future__ import annotations
 
 import unittest
-from typing import Any
 
 from arcadekit.core import Control
+from arcadekit.deeds import Deed
 from arcadekit.vector import Vec
+from sketches import Recorder
+from sketchkit.palette import Palette, mix
 
 from dungeondelve.classic import Pinball
-from dungeondelve.delve import stairs
-from dungeondelve.delve.game import Delve
-from dungeondelve.delve.quests import Slay
-from dungeondelve.drawing.game import draw_game
-from dungeondelve.drawing.table import waiting
+from dungeondelve.delve.combos import MONSTER
+from dungeondelve.delve.game import DOWN, Delve
+from dungeondelve.delve.quests import slay
+from dungeondelve.drawing import draw
 from dungeondelve.modes import MODES, make
 from dungeondelve.palette import DARK, LIGHT
-from dungeondelve.spec import KEYS, SPEC
-from dungeondelve.table import BUMPERS, HEIGHT, TARGET_TOPS, WIDTH
+from dungeondelve.spec import SPEC
+from dungeondelve.table import TABLE
 
 
-class Recorder:
-    """A sketch that notes what it's asked to draw."""
-
-    def __init__(self, colours: Any = LIGHT) -> None:
-        self.colours = colours
-        self.marks: list[tuple[str, tuple[Any, ...], dict[str, Any]]] = []
-
-    def __getattr__(self, name: str) -> Any:
-        def mark(*args: Any, **kwargs: Any) -> float:
-            self.marks.append((name, args, kwargs))
-            return 10.0
-
-        return mark
-
-    def named(self, name: str) -> list[tuple[Any, ...]]:
-        return [args for kind, args, _ in self.marks if kind == name]
-
-    def words(self) -> list[str]:
-        return [args[2] for args in self.named("text")]
-
-    def fills(self) -> set[str]:
-        return {kwargs["fill"] for _, _, kwargs in self.marks if kwargs.get("fill")}
-
-
-def drawn(game: Pinball | Delve, colours: Any = LIGHT) -> Recorder:
+def drawn(game: Pinball | Delve, colours: Palette = LIGHT) -> Recorder:
     sketch = Recorder(colours)
-    draw_game(sketch, game)  # type: ignore[arg-type]
+    draw(sketch, game)  # type: ignore[arg-type]
     return sketch
 
 
+def circles(sketch: Recorder, at: Vec) -> list[object]:
+    """Return what the circles at ``at`` are filled with."""
+    pairs = zip(sketch.named("circle"), sketch.how("circle"), strict=True)
+    return [how["fill"] for args, how in pairs if (args[0].x, args[0].y) == (at.x, at.y)]
+
+
 class DelveDrawingTests(unittest.TestCase):
-    def test_the_dungeon_draws_in_both_themes(self) -> None:
-        for colours in (LIGHT, DARK):
-            sketch = drawn(Delve(1), colours)
-            self.assertEqual(sketch.named("frame"), [(0, 0, WIDTH, HEIGHT)])
-            words = sketch.words()
-            self.assertIn("Floor 1", words)
-            quest = Delve(1).quest
-            self.assertIn(f"{quest.text} · 0/{quest.need}", words)
-            eyes = [args for args in sketch.named("circle") if args[1] < 0.5]
-            self.assertGreaterEqual(len(eyes), 2 * len(BUMPERS), "two eyes on each monster")
-
-    def test_what_is_lit_shows(self) -> None:
+    def test_a_monster_has_two_eyes_and_lights_when_struck(self) -> None:
         game = Delve(1)
-        game.runes = {0}
-        game.bumped[1] = game.ticks
         sketch = drawn(game)
-        self.assertIn(LIGHT.purple, sketch.fills(), "a lit rune")
-        self.assertIn(LIGHT.red, sketch.fills(), "a struck monster")
-        dark = drawn(Delve(1))
-        self.assertNotIn(LIGHT.purple, dark.fills())
+        eyes = [args for args in sketch.named("circle") if args[1] == 0.22]
+        self.assertEqual(len(eyes), 2 * len(TABLE.bumpers))
+        at = TABLE.bumpers[1].centre
+        self.assertEqual(circles(sketch, at), [mix(LIGHT.red, LIGHT.surface, 0.6)])
+        game.start()
+        game.serving = False
+        game.ball.position, game.ball.velocity = at + Vec(0, 1.75), Vec(0, -0.1)
+        game.step()
+        self.assertEqual(circles(drawn(game), at), [LIGHT.red])
 
-    def test_the_stairs_open_into_a_hole(self) -> None:
+    def test_a_rune_glows_once_its_lit(self) -> None:
         game = Delve(1)
-        door = drawn(game)
-        self.assertIn(LIGHT.raised, door.fills())
-        game.quest = Slay(1)
-        game.quest.struck(0)
-        hole = drawn(game)
-        self.assertNotIn(LIGHT.raised, hole.fills(), "no door")
-        self.assertIn(LIGHT.text, hole.fills(), "a dark hole in the light theme")
-        self.assertIn(DARK.shadow, drawn(game, DARK).fills(), "and in the dark")
-        self.assertIn("The stairs are open", hole.words())
+        game.lights[0].hit(1)
+        runes = [how["fill"] for how in drawn(game).how("box") if how["line"] == LIGHT.purple]
+        self.assertEqual(runes, [None, LIGHT.purple, None])
 
-    def test_notes_the_saver_and_a_ball_down_the_stairs(self) -> None:
+    def test_the_spiked_walls_have_teeth(self) -> None:
+        lines = [how for how in drawn(Delve(1)).how("line") if how["colour"] == LIGHT.red]
+        teeth = [how for how in lines if how["width"] == 0.1]
+        self.assertEqual((len(teeth), len(lines) - len(teeth)), (8, 2))
+
+    def test_the_door_is_barred_then_opens_into_a_dark_hole(self) -> None:
+        for colours, dark in ((LIGHT, LIGHT.text), (DARK, DARK.shadow)):
+            game = Delve(1)
+            shut = drawn(game, colours)
+            self.assertEqual(circles(shut, DOWN.centre), [colours.raised])
+            game.quest = slay(1)
+            game.quest.did(Deed(MONSTER, 0))
+            down = drawn(game, colours)
+            self.assertEqual(circles(down, DOWN.centre), [dark])
+            self.assertIn("The stairs are open", down.words())
+            for sketch, colour in ((shut, colours.amber), (down, colours.primary)):
+                bars = [how for how in sketch.how("line")
+                        if how["width"] == 0.08 and how["colour"] == colour]  # fmt: skip
+                self.assertEqual(len(bars), 3)
+
+    def test_the_floor_and_how_far_the_quest_has_got(self) -> None:
+        game = Delve(1)
+        game.times, game.quest = 4, slay(8)
+        game.quest.did(Deed(MONSTER, 0))
+        self.assertEqual(drawn(game).words(), ["Floor 4", "Slay 8 monsters · 1/8"])
+
+    def test_a_light_shows_while_the_balls_saved(self) -> None:
         game = Delve(1, level=3)
-        game.say("Ambush")
+        self.assertNotIn(LIGHT.green, [how.get("fill") for how in drawn(game).how("circle")])
         game.launched()
-        sketch = drawn(game)
-        self.assertIn("Ambush", sketch.words())
-        self.assertIn(LIGHT.green, sketch.fills(), "the ball saver")
-        game.down_until = game.ticks + 10
-        balls = [args for args in drawn(game).named("circle") if args[0] == game.ball.position]
-        self.assertEqual(balls, [], "no ball while it's down the stairs")
+        self.assertIn(LIGHT.green, [how.get("fill") for how in drawn(game).how("circle")])
+        game.end()
+        self.assertNotIn(LIGHT.green, [how.get("fill") for how in drawn(game).how("circle")])
 
-    def test_a_tilt_and_a_warning_show_over_the_notes(self) -> None:
+    def test_the_worst_news_shows_by_itself(self) -> None:
         game = Delve(1)
         game.say("Smite")
-        game.danger = 2.0
+        self.assertIn("Smite", drawn(game).words())
+        game.nudged.danger = 2.0
         self.assertIn("Careful!", drawn(game).words())
         self.assertNotIn("Smite", drawn(game).words())
-        game.on_tilt = True
+        game.nudged.tilted = True
         self.assertIn("TILT", drawn(game).words())
 
 
 class ClassicDrawingTests(unittest.TestCase):
-    def test_the_old_table_draws_with_its_multiplier(self) -> None:
+    def test_the_multiplier_shows_past_the_first_unless_its_tilted(self) -> None:
         game = Pinball(1)
-        game.lit = {2}
-        game.multiplier = 3
-        sketch = drawn(game, DARK)
-        self.assertIn("3×", sketch.words())
-        self.assertIn(DARK.amber, sketch.fills(), "a lit target")
-        self.assertEqual(len([a for a in sketch.named("box") if a[0] == 0.0]), len(TARGET_TOPS))
-        game.on_tilt = True
-        self.assertIn("TILT", drawn(game).words())
+        self.assertEqual(drawn(game).words(), [])
+        game.times = 3
+        self.assertEqual(drawn(game, DARK).words(), ["3×"])
+        game.nudged.danger = 2.0
+        self.assertEqual(drawn(game).words(), ["Careful!"])
+        game.nudged.tilted = True
+        self.assertEqual(drawn(game).words(), ["TILT"])
 
-    def test_spare_balls_and_none_once_over(self) -> None:
-        game = Pinball(1)
-        spare = [args for args in drawn(game).named("circle") if args[0].y > 34]
-        self.assertEqual(len(spare), game.balls - 1)
-        game.start()
-        game.end()
-        balls = [args for args in drawn(game).named("circle") if args[0] == game.ball.position]
-        self.assertEqual(balls, [])
+    def test_its_the_plain_table(self) -> None:
+        sketch = drawn(Pinball(1))
+        self.assertNotIn(LIGHT.red, [how["colour"] for how in sketch.how("line")])
+        self.assertEqual(len([args for args in sketch.named("circle") if args[1] == 0.22]), 0)
 
 
 class SpecTests(unittest.TestCase):
@@ -132,19 +120,11 @@ class SpecTests(unittest.TestCase):
         self.assertEqual((SPEC.key, SPEC.name, SPEC.icon), ("dungeondelve", "Dungeon Delve", "⚔️"))
         self.assertEqual(SPEC.variants, MODES)
         self.assertIs(SPEC.make, make)
-        self.assertEqual(KEYS["Z"], Control.LEFT)
-        self.assertEqual(KEYS["Slash"], Control.RIGHT)
+        self.assertIs(SPEC.draw, draw)
+        self.assertEqual(SPEC.keys["Slash"], Control.RIGHT)
         self.assertTrue(SPEC.halves)
         self.assertEqual([button.label for button in SPEC.buttons], ["Launch", "Nudge"])
-
-    def test_waiting_means_a_ball_on_the_plunger_not_yet_pulled(self) -> None:
-        game = Delve(1)
-        self.assertTrue(waiting(game))
-        game.press(Control.ACTION)
-        game.step()
-        self.assertFalse(waiting(game))
-        self.assertLess(stairs.CENTRE.y, BUMPERS[0].y, "the stairs are above the monsters")
-        self.assertEqual(stairs.over(stairs.CENTRE + Vec(0.5, 0)), True)
+        self.assertEqual(SPEC.banner_at, 18.5)
 
 
 if __name__ == "__main__":

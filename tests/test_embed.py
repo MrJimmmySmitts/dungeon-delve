@@ -6,10 +6,9 @@ import subprocess
 import sys
 import unittest
 
-STANDALONE = ("dungeondelve.app", "dungeondelve.keeper", "dungeondelve.save",
-              "dungeondelve.ledger",
-              "dungeondelve.progress", "dungeondelve.words", "dungeondelve.desktop",
-              "dungeondelve.phone", "dungeondelve.__main__", "PySide6", "flet")  # fmt: skip
+STANDALONE = ("dungeondelve.app", "dungeondelve.progress", "alloengine.keeper",
+              "dungeondelve.desktop", "dungeondelve.phone", "dungeondelve.__main__", "PySide6",
+              "flet")  # fmt: skip
 
 
 class EmbedTests(unittest.TestCase):
@@ -31,6 +30,8 @@ class EmbedTests(unittest.TestCase):
         for name in embed.__all__:
             self.assertTrue(hasattr(embed, name), name)
         self.assertEqual(embed.SPEC.name, "Dungeon Delve")
+        self.assertEqual([key for key, _ in embed.MODES], [embed.DELVE, embed.CLASSIC])
+        self.assertEqual(embed.make(1, embed.DELVE, embed.Delver(8)).balls, 4)
         self.assertIsInstance(embed.make(1, embed.DELVE), embed.Delve)
         self.assertIsInstance(embed.make(1, embed.CLASSIC), embed.Pinball)
 

@@ -1,11 +1,17 @@
 # The libraries from alloworld-kits (github.com/MrJimmmySmitts/alloworld-kits), pinned by
 # tag (the same as pyproject.toml's dependencies). To change a library and the game
 # together, `task setup:kits` installs them editable from a copy beside this repository.
-arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.63.0#subdirectory=arcadekit
-sketchkit[qt,flet] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.63.0#subdirectory=sketchkit
-settingskit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.63.0#subdirectory=settingskit
-menukit[qt,flet] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.63.0#subdirectory=menukit
-arcadeshell[qt,flet] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.63.0#subdirectory=arcadeshell
-savekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.63.0#subdirectory=savekit
-recordkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.63.0#subdirectory=recordkit
-hudkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.63.0#subdirectory=hudkit
+# Those the game doesn't import (settingskit, menukit, savekit, recordkit, cardkit and defensekit)
+# are alloengine's and arcadeshell's, pinned here because they aren't on PyPI.
+arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.68.0#subdirectory=arcadekit
+sketchkit[qt,flet] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.68.0#subdirectory=sketchkit
+arcadeshell[qt,flet] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.68.0#subdirectory=arcadeshell
+hudkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.68.0#subdirectory=hudkit
+ballkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.68.0#subdirectory=ballkit
+alloengine @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.68.0#subdirectory=alloengine
+settingskit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.68.0#subdirectory=settingskit
+menukit[qt,flet] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.68.0#subdirectory=menukit
+savekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.68.0#subdirectory=savekit
+recordkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.68.0#subdirectory=recordkit
+cardkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.68.0#subdirectory=cardkit
+defensekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.68.0#subdirectory=defensekit

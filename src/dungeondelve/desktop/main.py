@@ -1,7 +1,7 @@
-"""Dungeon Delve' window: ``python -m dungeondelve``, or ``DungeonDelve.pyw``.
+"""Dungeon Delve's window: ``python -m dungeondelve``, or ``DungeonDelve.pyw``.
 
 Options: ``--light`` for the light theme, ``--seed N`` for a set first game. The save is kept
-in :func:`~dungeondelve.save.save_dir` (``DUNGEONDELVE_HOME`` to try it with a throwaway one).
+in the player's own app data (``DUNGEONDELVE_HOME`` to try it with a throwaway one).
 """
 
 from __future__ import annotations

@@ -1,64 +1,69 @@
-"""The delver's progress on their own: experience from floors, and levels (no toolkit).
+"""What the game keeps between games when it's an app of its own: :data:`PROGRESSION`.
 
-Each delve earns a point of experience for each floor gone down
-(:func:`xp_earned`); the classic earns none. Level ``n`` takes :func:`xp_for`
-it, each level a little further than the last, up to :data:`TOP`, the level of
-the fourth ball (:data:`~dungeondelve.delve.aid.FOURTH_BALL_AT`), past which
-more would change little.
+Each floor gone down is a point of experience; Classic teaches nothing. Levels go up to the one
+that gives a fourth ball, past which more would change little. The engine keeps the save
+(:class:`alloengine.keeper.Keeper`): this, the records, the games played, the deepest floor reached
+and the floors gone down.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from typing import Any
 
-from dungeondelve.classic import Pinball
+from alloengine.keeper import Keeper
+from alloengine.progress import Most, Noted, PerVariant, Progression, Total
+from arcadekit.growth import Levels
+
 from dungeondelve.delve.aid import FOURTH_BALL_AT
 from dungeondelve.delve.game import Delve
-
-STEP = 2  # level 2 takes 2, level 3 4 more, level 4 6 more, ...
-TOP = FOURTH_BALL_AT
-"""The highest level."""
+from dungeondelve.delver import Delver
+from dungeondelve.modes import CLASSIC, DELVE
 
 
-def xp_earned(game: Pinball | Delve) -> int:
-    """Return the experience ``game`` earns: its floors gone down (none in the classic)."""
-    return game.descended if isinstance(game, Delve) else 0
+def _reached(game: Any) -> int:
+    return game.floor if isinstance(game, Delve) else 0
 
 
-def xp_for(level: int) -> int:
-    """Return the experience it takes to reach ``level`` (none for level 1 or below)."""
-    steps = max(min(level, TOP) - 1, 0)
-    return STEP * steps * (steps + 1) // 2
+def _descended(game: Any) -> int:
+    return max(_reached(game) - 1, 0)
 
 
-def level_for(xp: int) -> int:
-    """Return the level ``xp`` experience reaches."""
-    level = 1
-    while level < TOP and xp >= xp_for(level + 1):
-        level += 1
-    return level
+XP = Total("xp", _descended)
+FLOORS = Total("floors", _descended)
+DEEPEST = Most("deepest", _reached)
+PLAYED = PerVariant("played", lambda _game: 1)
+LEVELS = Levels(step=2, top=FOURTH_BALL_AT)
+"""Level 2 takes 2, level 3 4 more, level 4 6 more, ..."""
 
 
-@dataclass(frozen=True)
-class Progress:
-    """Where the delver is: their experience, level, and how far into the next."""
+def _says(noted: Noted) -> str:
+    score, before = noted.entry.score, noted.best.score if noted.best else 0
+    said = f"{score:,} points"
+    if noted.variant == DELVE:
+        said = f"The party reached floor {_reached(noted.game)}: {said}"
+    said += ", your best yet!" if score > before else f". Your best is {before:,}."
+    if noted.xp:
+        said += f" +{noted.xp} XP."
+    return said + (f" You reached level {noted.level}!" if noted.levelled else "")
 
-    xp: int
 
-    @property
-    def level(self) -> int:
-        """Return the level the experience reaches."""
-        return level_for(self.xp)
+def _records(keeper: Keeper) -> list[str]:
+    def line(name: str, mode: str, games: str) -> str:
+        top = keeper.records(keeper.spec, mode).best
+        played = PLAYED.at(keeper.save, mode)
+        return f"{name}: best {top.score if top else 0:,}, {played:,} {games}"
 
-    @property
-    def top(self) -> bool:
-        """Return whether the delver is at the highest level."""
-        return self.level >= TOP
+    return [
+        line("Delve", DELVE, "delves"),
+        line("Classic", CLASSIC, "games"),
+        f"Deepest floor reached: {DEEPEST.total(keeper.save):,}",
+        f"Floors gone down: {FLOORS.total(keeper.save):,}",
+    ]
 
-    @property
-    def into(self) -> tuple[int, int]:
-        """Return (experience into this level, what the next takes); (0, 0) at the top."""
-        if self.top:
-            return 0, 0
-        start = xp_for(self.level)
-        return self.xp - start, xp_for(self.level + 1) - start
+
+PROGRESSION = Progression(
+    tallies=(PLAYED, DEEPEST, FLOORS), xp=XP, levels=LEVELS,
+    player=lambda keeper: Delver(keeper.progress.level),
+    who="Delver", top="as seasoned as a delver gets", says=_says, lines=_records,
+    afresh="the party starts afresh", variant_key="mode", older_bests="best",
+)  # fmt: skip
