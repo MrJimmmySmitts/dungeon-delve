@@ -51,9 +51,9 @@ Everything but `desktop/` and `phone/` is toolkit-free (`tests/test_layout.py` c
 
 | Module | What's in it |
 | --- | --- |
-| `table` | The table both modes are played on, described as a ballkit `Table`: its walls, plunger, flippers, bumpers, slingshots, targets and gate |
+| `table` | The table Classic and most of Delve's floors are played on, described as a ballkit `Table`: its walls, plunger, flippers, bumpers, slingshots, targets and gate |
 | `classic` | Classic: a ballkit `PinballGame` with the old table's points and multiplier |
-| `delve/` | Delve: `game` (a `PinballGame` where the bumpers are monsters, and the stairs go down), `quests` (what a floor may ask) and `combos` (the named shots), each described with arcadekit's goals and combos, and `aid` (what a level gives) |
+| `delve/` | Delve: `game` (a `PinballGame` where the bumpers are monsters, and the stairs go down), `places` (the tables it's played on: the hall, and the crypt every third floor), `quests` (what a floor may ask) and `combos` (the named shots), each described with arcadekit's goals and combos, and `aid` (what a level gives) |
 | `delver`, `modes` | Who delves (their level), and the two modes and `make()` one |
 | `drawing/` | How each mode differs from ballkit's `TableLook`: the monsters, runes, spiked walls and stairs, and the words on the table |
 | `palette` | The light and dark themes |

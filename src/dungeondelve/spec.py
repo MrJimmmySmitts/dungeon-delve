@@ -22,6 +22,8 @@ TOUCH_HELP = (
     " spiked walls. Do the floor's quest, shown under the monsters, to open the stairs at"
     " the top, and drop the ball down them to go a floor deeper. Everything scores more"
     " the deeper you are.",
+    "Every third floor is the crypt, a table of its own: four monsters round the stairs, the"
+    " runes on the right, and another spiked wall on the left.",
     "Shots one after another, each within three seconds, make combos: three different"
     " monsters (Ambush), one monster three times (Smite), the three runes (Warding), a"
     " spiked wall then a monster (Charge), a rune then the stairs (Descent).",

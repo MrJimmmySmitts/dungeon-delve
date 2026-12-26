@@ -47,7 +47,7 @@ def state(game: Pinball | Delve) -> str:
     said: list[object] = [
         game.phase.name, game.score, game.balls, game.serving, game.pull, nudged.danger,
         nudged.tilted, nudged.warned, ball.position, ball.velocity,
-        [bar.tip for bar in game.flippers], [game.bumper_lit(i) for i in range(3)],
+        [bar.tip for bar in game.flippers], [game.bumper_lit(i) for i in range(len(game.table.bumpers))],
         game.random.getstate()[1][-1],
     ]  # fmt: skip
     if isinstance(game, Delve):
@@ -161,6 +161,17 @@ def quest(asks: Callable[[], Goal]) -> Iterator[str | Look]:
     yield from shots(game, ["stairs"], 2.0)
 
 
+def crypt(seed: int, level: int) -> Iterator[str | Look]:
+    """Go down to the crypt, strike all that's there, and on down to the hall again."""
+    game = Delve(seed, level)
+    for _ in range(2):
+        game.quest = quests.slay(1)
+        yield from shots(game, ["monster0", "stairs"], 1.2)
+    yield from shots(game, [*MONSTERS, "monster3", *RUNES, "wall", "stairs"], 0.5)
+    game.quest = quests.slay(1)
+    yield from shots(game, ["monster3", "stairs"], 1.2)
+
+
 def tilted(game: Pinball | Delve, nudges: int) -> Iterator[str | Look]:
     """Nudge the ball ``nudges`` times at once among the monsters, and see it drain."""
     game.start()
@@ -217,6 +228,8 @@ SCENES: dict[str, Scene] = {
     **{f"quest: {name} {need}": partial(quest, partial(kind, need))
        for name, kind in COUNTED.items() for need in (1, 2, 5)},
     **{f"quest: {asks.name}": partial(quest, partial(quests.skill, asks)) for asks in quests.SKILLS},
+    **{f"the crypt {seed}, level {level}": partial(crypt, seed, level)
+       for seed, level in ((1, 1), (2, 5), (3, 8))},
     **{f"delve, {nudges} nudges, level {level}":
        lambda nudges=nudges, level=level: tilted(Delve(4, level), nudges)
        for nudges in (1, 2, 3) for level in (1, 5)},

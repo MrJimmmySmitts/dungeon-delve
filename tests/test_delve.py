@@ -25,7 +25,8 @@ from dungeondelve.delve.combos import (
     WARDING,
     chain,
 )
-from dungeondelve.delve.game import DOOR, DOWN, Delve
+from dungeondelve.delve.game import Delve
+from dungeondelve.delve.places import CRYPT, HALL, place_of
 from dungeondelve.delve.quests import ALL_RUNES, COMBO, SKILLS, lair, quest, runes, skill, slay
 
 SECOND = STEPS_A_SECOND
@@ -40,7 +41,7 @@ def opened(game: Delve) -> Delve:
 
 def drop_in(game: Delve) -> None:
     """Roll the ball over the open stairs."""
-    place(game, DOWN.centre + Vec(0, 0.3), Vec(0, -2))
+    place(game, game.place.stairs.centre + Vec(0, 0.3), Vec(0, -2))
     game.step()
 
 
@@ -157,6 +158,84 @@ class ComboTests(unittest.TestCase):
         self.assertEqual(self.made(*shots, apart=1.5)[-1], AMBUSH)
 
 
+def crypt(game: Delve) -> Delve:
+    """Go down ``game``'s stairs to floor 3, and out onto the table there."""
+    for _ in range(2):
+        opened(game)
+        drop_in(game)
+        run(game, 1.3)
+    return game
+
+
+class CryptTests(unittest.TestCase):
+    def test_every_third_floor_is_the_crypt(self) -> None:
+        self.assertEqual([n for n in range(1, 13) if place_of(n) is CRYPT], [3, 6, 9, 12])
+        self.assertIs(place_of(1), HALL)
+
+    def test_the_party_plays_on_there_and_back_in_the_hall_after(self) -> None:
+        game = Delve(5)
+        self.assertIs(game.table, HALL.table)
+        opened(game)
+        drop_in(game)
+        run(game, 1.3)
+        opened(game)
+        game.score = 700
+        drop_in(game)
+        self.assertEqual((game.floor, game.place, game.table), (3, CRYPT, CRYPT.table))
+        self.assertEqual((game.score, game.balls), (2700, 3), "all else carries on")
+        self.assertEqual((game.extras(), game.holes()), ((CRYPT.door,), ()))
+        run(game, 1.3)
+        opened(game)
+        self.assertEqual((game.extras(), game.holes()), ((), (CRYPT.stairs,)))
+        drop_in(game)
+        self.assertEqual((game.floor, game.table), (4, HALL.table))
+
+    def test_the_ball_comes_out_striking_nobody(self) -> None:
+        game = opened(Delve(5))
+        drop_in(game)
+        run(game, 1.3)
+        opened(game)
+        drop_in(game)
+        score = game.score
+        run(game, 1.1)
+        self.assertIsNone(game.caught)
+        self.assertEqual(game.score, score)
+
+    def test_its_four_monsters_runes_and_door_are_worth_the_same(self) -> None:
+        for shot, worth in (("monster3", 100), ("rune1", 500), ("stairs", 25)):
+            game = crypt(Delve(1))
+            before = game.score
+            aim(game, shot)
+            run(game, 0.1)
+            self.assertEqual(game.score - before, 3 * worth, shot)
+
+    def test_its_third_spiked_wall_kicks_and_scores(self) -> None:
+        game = crypt(Delve(1))
+        before = game.score
+        place(game, Vec(2.2, 14.6), Vec(-20, 0))
+        run(game, 0.1)
+        self.assertEqual(game.score - before, 3 * 10)
+        self.assertGreater(game.ball.velocity.x, 0)
+
+    def test_its_lair_is_all_four(self) -> None:
+        lairs = [q for q in (quest(seed, 3) for seed in range(80)) if q.text.startswith("Clear")]
+        for monster in range(4):
+            self.assertFalse(lairs[0].done)
+            for _ in range(lairs[0].need):
+                lairs[0].did(Deed(MONSTER, monster))
+        self.assertTrue(lairs[0].done)
+
+    def test_the_ball_never_sticks_there(self) -> None:
+        for seed in range(6):
+            game = crypt(Delve(seed))
+            place(game, Vec(3.0 + 2.2 * seed, 1.5), Vec(3 - seed, 0))
+            for _ in range(40):
+                if game.serving:
+                    break
+                run(game, 1.0)
+            self.assertTrue(game.serving, "it drains in the end, with nobody at the flippers")
+
+
 class DelveTests(unittest.TestCase):
     def test_it_starts_on_the_first_floor_with_its_quest(self) -> None:
         game = Delve(3)
@@ -188,7 +267,7 @@ class DelveTests(unittest.TestCase):
 
     def test_a_closed_door_turns_the_ball_back(self) -> None:
         game = Delve(1)
-        self.assertEqual((game.extras(), game.holes()), ((DOOR,), ()))
+        self.assertEqual((game.extras(), game.holes()), ((HALL.door,), ()))
         aim(game, "stairs")
         run(game, 0.1)
         self.assertGreater(game.ball.velocity.y, 0, "bounced off")
@@ -205,7 +284,7 @@ class DelveTests(unittest.TestCase):
         game = Delve(1)
         game.quest = slay(1)
         shoot(game, MONSTERS[2], apart=0.05)
-        self.assertEqual((game.extras(), game.holes()), ((), (DOWN,)))
+        self.assertEqual((game.extras(), game.holes()), ((), (HALL.stairs,)))
         self.assertEqual(game.shown, "The stairs open")
         run(game, 2.0)
         shoot(game, MONSTERS[2], apart=0.05)
@@ -219,7 +298,7 @@ class DelveTests(unittest.TestCase):
         self.assertEqual((game.quest.text, game.open), (quest(5, 2).text, False))
         self.assertEqual(game.lights[0].lit, set())
         run(game, 0.9)
-        self.assertEqual(game.ball.position, DOWN.centre, "held down the stairs")
+        self.assertEqual(game.ball.position, HALL.stairs.centre, "held down the stairs")
         run(game, 0.3)
         self.assertIsNone(game.caught)
         self.assertGreater(game.ball.velocity.y, 0, "kicked back out, down the table")

@@ -12,7 +12,8 @@ from sketchkit.palette import Palette, mix
 
 from dungeondelve.classic import Pinball
 from dungeondelve.delve.combos import MONSTER
-from dungeondelve.delve.game import DOWN, Delve
+from dungeondelve.delve.game import Delve
+from dungeondelve.delve.places import CRYPT, HALL
 from dungeondelve.delve.quests import slay
 from dungeondelve.drawing import draw
 from dungeondelve.modes import MODES, make
@@ -62,16 +63,33 @@ class DelveDrawingTests(unittest.TestCase):
         for colours, dark in ((LIGHT, LIGHT.text), (DARK, DARK.shadow)):
             game = Delve(1)
             shut = drawn(game, colours)
-            self.assertEqual(circles(shut, DOWN.centre), [colours.raised])
+            self.assertEqual(circles(shut, HALL.stairs.centre), [colours.raised])
             game.quest = slay(1)
             game.quest.did(Deed(MONSTER, 0))
             down = drawn(game, colours)
-            self.assertEqual(circles(down, DOWN.centre), [dark])
+            self.assertEqual(circles(down, HALL.stairs.centre), [dark])
             self.assertIn("The stairs are open", down.words())
             for sketch, colour in ((shut, colours.amber), (down, colours.primary)):
                 bars = [how for how in sketch.how("line")
                         if how["width"] == 0.08 and how["colour"] == colour]  # fmt: skip
                 self.assertEqual(len(bars), 3)
+
+    def test_the_crypt_is_drawn_as_it_lies(self) -> None:
+        game = Delve(1)
+        game.times, game.place, game.quest = 3, CRYPT, slay(8)
+        game.go_to(CRYPT.table, CRYPT.stairs)
+        sketch = drawn(game)
+        self.assertEqual(sketch.words(), ["Floor 3 · The crypt", "Slay 8 monsters · 0/8"])
+        eyes = [args for args in sketch.named("circle") if args[1] == 0.22]
+        self.assertEqual(len(eyes), 8)
+        self.assertEqual(circles(sketch, CRYPT.stairs.centre), [LIGHT.raised])
+        bars = [args[0].y for args, how in zip(sketch.named("line"), sketch.how("line"),
+                                               strict=True)
+                if how["width"] == 0.08 and how["colour"] == LIGHT.amber]  # fmt: skip
+        self.assertEqual(bars, [CRYPT.stairs.centre.y - 0.75] * 3, "over these stairs")
+        teeth = [how for how in sketch.how("line")
+                 if how["colour"] == LIGHT.red and how["width"] == 0.1]  # fmt: skip
+        self.assertEqual(len(teeth), 12)
 
     def test_the_floor_and_how_far_the_quest_has_got(self) -> None:
         game = Delve(1)

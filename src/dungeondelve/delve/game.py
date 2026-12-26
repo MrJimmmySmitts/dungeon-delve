@@ -1,8 +1,9 @@
-"""Delve: down a dungeon, floor after floor, on one table (no toolkit).
+"""Delve: down a dungeon, floor after floor (no toolkit).
 
 The bumpers are monsters, the targets on the left runes, and the slingshots spiked walls. Each
 floor has a quest (:mod:`~dungeondelve.delve.quests`). Doing it opens the stairs at the top, a door
-until then, and a ball dropped down them takes the party a floor deeper. Everything scores times
+until then, and a ball dropped down them takes the party a floor deeper, where the table may be
+another (:mod:`~dungeondelve.delve.places`). Everything scores times
 the floor, which carries over from ball to ball. Named combos (:mod:`~dungeondelve.delve.combos`)
 score a bonus.
 
@@ -14,18 +15,17 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from arcadekit.collide import Hit, Post, Solid
+from arcadekit.collide import Hit, Solid
 from arcadekit.combos import Combo
 from arcadekit.deeds import Deed
-from arcadekit.vector import Vec
 from ballkit.holes import Hole
 from ballkit.lights import Lit
 from ballkit.pinball import PinballGame
 
 from dungeondelve.delve import aid
 from dungeondelve.delve.combos import MONSTER, RUNE, STAIRS, WALL, chain
+from dungeondelve.delve.places import place_of
 from dungeondelve.delve.quests import ALL_RUNES, COMBO, quest
-from dungeondelve.table import MIDDLE, TABLE
 
 MONSTER_POINTS = 100
 SPIKE_POINTS = 10
@@ -35,18 +35,14 @@ WARD_POINTS = 2000  # all three runes lit
 DOOR_POINTS = 25  # the closed stairs
 FLOOR_POINTS = 1000  # going down, times the floor left
 
-DOWN = Hole(Vec(MIDDLE, 4.5), 1.0)
-"""The way down, once it's open."""
-DOOR = Post(DOWN.centre, DOWN.radius, "door")
-"""What's in its place until then."""
-
 
 class Delve(PinballGame):
     """One delve, by a delver of ``level``."""
 
     def __init__(self, seed: int, level: int = 1) -> None:
         """Start on the first floor, with the help ``level`` gives."""
-        super().__init__(seed, TABLE, balls=aid.balls(level))
+        self.place = place_of(1)
+        super().__init__(seed, self.place.table, balls=aid.balls(level))
         self.level = level
         self.chain = chain()
         self.quest = quest(seed, 1, aid.ease(level))
@@ -86,28 +82,29 @@ class Delve(PinballGame):
 
     def touched(self, hit: Hit) -> None:
         """Knock at the door."""
-        if hit.solid is DOOR:
+        if hit.solid.tag == self.place.door.tag:
             self.gain(DOOR_POINTS)
 
     # ----- the stairs -----
 
     def extras(self) -> Sequence[Solid]:
         """Return the door, while it's shut."""
-        return () if self.open else (DOOR,)
+        return () if self.open else (self.place.door,)
 
     def holes(self) -> Sequence[Hole]:
         """Return the stairs, once they're open."""
-        return (DOWN,) if self.open else ()
+        return (self.place.stairs,) if self.open else ()
 
     def fell(self, hole: Hole) -> None:
-        """Go down a floor, with a quest of its own and its runes unlit."""
+        """Go down a floor, with a quest of its own and its runes unlit, wherever it is."""
         del hole
         self.save_for(0)
         self.gain(FLOOR_POINTS)
         combo = self._chained(Deed(STAIRS))
         self.times += 1
         self.quest = quest(self.seed, self.floor, aid.ease(self.level))
-        self.lights[0].clear()
+        self.place = place_of(self.floor)
+        self.go_to(self.place.table, self.place.stairs)
         self.say(f"{combo.name}! Floor {self.floor}" if combo else f"Floor {self.floor}")
 
     # ----- the ball saver -----

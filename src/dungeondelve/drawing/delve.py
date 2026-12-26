@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from arcadekit.collide import Box as Block
-from arcadekit.collide import Solid
+from arcadekit.collide import Post, Solid
 from arcadekit.vector import Vec
 from ballkit.holes import Hole
 from ballkit.tablelook import TableLook, centred, spikes, usual
@@ -15,7 +15,6 @@ from hudkit.showing import Dots, Words
 from sketchkit.palette import mix
 from sketchkit.sketch import Sketch
 
-from dungeondelve.delve.game import DOOR
 from dungeondelve.table import MIDDLE, NOTE_Y, TABLE
 
 STEPS = (-0.4, 0.0, 0.4)  # the bars of the door, and the steps down past it
@@ -54,8 +53,9 @@ class DungeonLook(TableLook):
     def own(self, sketch: Sketch, solid: Solid) -> None:
         """Draw the door at the stairs, barred."""
         super().own(sketch, solid)
+        assert isinstance(solid, Post)  # (the door is all there is)
         for x in STEPS:
-            top, bottom = DOOR.centre + Vec(x, -0.75), DOOR.centre + Vec(x, 0.75)
+            top, bottom = solid.centre + Vec(x, -0.75), solid.centre + Vec(x, 0.75)
             sketch.line(top, bottom, colour=sketch.colours.amber, width=sketch.pixels(0.08))
 
     def hole(self, sketch: Sketch, hole: Hole) -> None:
@@ -67,6 +67,12 @@ class DungeonLook(TableLook):
             sketch.line(left, right, colour=sketch.colours.primary, width=sketch.pixels(0.08))
 
 
+def where(game: Any) -> str:
+    """Return the floor, and where it is if that has a name."""
+    name = game.place.name
+    return f"Floor {game.floor}" + (f" · {name}" if name else "")
+
+
 def asked(game: Any) -> str:
     """Return the floor's quest and how far it's got."""
     quest = game.quest
@@ -75,7 +81,7 @@ def asked(game: Any) -> str:
 
 LOOK = DungeonLook((
     *usual(TABLE, NOTE_Y),
-    Words("floor", centred(MIDDLE, 15.6, 0.99), lambda game: f"Floor {game.floor}",
+    Words("floor", centred(MIDDLE, 15.6, 0.99), where,
           lambda _game, colours: colours.muted),
     Words("quest", centred(MIDDLE, 16.8, 0.77), asked, lambda _game, colours: colours.faint),
     Dots("saver", Place.fixed(SAVER), lambda game: int(game.saving and not game.over),

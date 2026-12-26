@@ -30,9 +30,8 @@ drains. A game replays exactly from its seed.
 
 ### The table
 
-The table is the old one, unchanged in its physics (described in `table.py`,
-and played by the engine): a plunger lane down
-the right with a one-way gate, two flippers, three pop bumpers, two slingshots and a bank
+The table is the old one, unchanged in its physics (described in `table.py`, and played by
+the engine): a plunger lane down the right with a one-way gate, two flippers, three pop bumpers, two slingshots and a bank
 of three targets on the left; nudging, and a tilt after too many nudges at once. In
 Delve its pieces are the dungeon's:
 
@@ -46,6 +45,12 @@ Delve its pieces are the dungeon's:
 **The stairs** are a barred door, a post the ball bounces off for a few points, while
 the floor's quest isn't done. Once it's done they open into a hole: a ball rolling over
 it is caught, held a second while the party goes down, and kicked back out below.
+
+**The crypt** is a second table (`delve/places.py`): every third floor (3, 6, 9 and on) is there,
+and the rest are in the hall, the table above. Four monsters stand round the stairs, the runes are
+on the right, and a third spiked wall is on the left. The lane, the flippers and all below them are
+the hall's, and everything's worth the same. Its lair is all four monsters. A place is a table and
+where its stairs are; another is one more description and a rule for which floors it's on.
 
 ### Scoring
 
